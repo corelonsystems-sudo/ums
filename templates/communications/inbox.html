@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Inbox{% endblock %}
+
+{% block content %}
+<div class="module-directory-page">
+        <div class="module-heading">
+        <div>
+            <div class="module-breadcrumb"><a href="{% url 'dashboard' %}">Home</a> <i class="bi bi-chevron-right"></i> Communications <i class="bi bi-chevron-right"></i> Inbox</div>
+            <h1 class="page-title"><i class="bi bi-inbox me-1"></i>Inbox</h1>
+            <p class="text-muted mb-0">Messages received from staff and students.</p>
+        </div>
+        <div class="module-heading-actions">
+            <a href="{% url 'communications:compose' %}" class="btn btn-primary btn-sm"><i class="bi bi-pencil me-1"></i>Compose</a>
+        </div>
+    </div>
+
+    <div class="module-layout">
+        <main>
+            {% if directory_stats %}
+            <section class="module-stat-grid" aria-label="Summary">
+                {% for s in directory_stats %}
+                <div class="module-stat {{ s.color }}"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi {{ s.icon }}"></i></span>{{ s.label }}</div><div class="module-stat-value">{{ s.value }}</div><div class="module-stat-note">{{ s.note }}</div></div>
+                {% endfor %}
+            </section>
+            {% endif %}
+
+
+
+
+<div class="card">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 px-3 py-2 border-bottom">
+        <h2 style="margin:0;color:#2d4055;font-size:.76rem;font-weight:700;"><i class="bi bi-list-ul me-1"></i>Message Directory</h2>
+        {% include "includes/per_page_selector.html" %}
+    </div>
+    <div class="list-group list-group-flush">
+        {% for msg in messages_list %}
+        <a href="{% url 'communications:read_message' msg.pk %}" class="list-group-item list-group-item-action {% if not msg.is_read %}bg-light{% endif %}">
+            <div class="d-flex justify-content-between">
+                <div>
+                    <h6 class="mb-1 {% if not msg.is_read %}fw-bold{% endif %}">{{ msg.subject }}</h6>
+                    <small class="text-muted">From: {{ msg.sender.get_full_name }}</small>
+                </div>
+                <small class="text-muted">{{ msg.sent_at|date:"M d, H:i" }}</small>
+            </div>
+        </a>
+        {% empty %}
+        <div class="p-4 text-center text-muted">No messages in inbox.</div>
+        {% endfor %}
+    </div>
+    {% include "includes/list_pagination_footer.html" %}
+</div>
+
+        </main>
+        <aside class="module-aside">
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-lightning-charge me-1"></i>Quick Actions</h2></div>
+                <div class="module-panel-body">
+                    <div class="quick-actions-grid">
+                        <button type="button" class="quick-action" style="background:#fff;border:1px solid #edf1f5;cursor:pointer;" onclick="window.print()"><i class="bi bi-printer"></i>Print List</button>
+                        
+                        <button type="button" class="quick-action" style="background:#fff;border:1px solid #edf1f5;cursor:pointer;" onclick="exportTableToCSV('export.csv')"><i class="bi bi-download"></i>Export List</button>
+                        
+                        <a class="quick-action" href="{% url 'communications:compose' %}"><i class="bi bi-pencil"></i>Compose</a>
+                        <a class="quick-action" href="{% url 'communications:sent' %}"><i class="bi bi-send"></i>Sent</a>
+                        <a class="quick-action" href="{% url 'communications:notifications' %}"><i class="bi bi-bell"></i>Notifications</a>
+                        <a class="quick-action" href="{% url 'communications:announcements' %}"><i class="bi bi-megaphone"></i>Announcements</a>
+                    </div>
+                </div>
+            </section>
+            {% if page_obj %}
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-bar-chart me-1"></i>Summary</h2></div>
+                <div class="module-panel-body">
+                    <div class="d-flex justify-content-between align-items-center py-1 border-bottom"><span class="text-muted">Total Records</span><strong>{{ page_obj.paginator.count }}</strong></div>
+                    <div class="d-flex justify-content-between align-items-center py-1"><span class="text-muted">Page</span><strong>{{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</strong></div>
+                </div>
+            </section>
+            {% endif %}
+                    {% if recent_items %}
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-clock-history me-1"></i>Recently Added</h2></div>
+                <div class="module-panel-body">
+                    {% for item in recent_items %}
+                    <div class="d-flex align-items-center gap-2 py-1 {% if not forloop.last %}border-bottom{% endif %}">
+                        <i class="bi bi-dot text-muted"></i>
+                        <span class="text-truncate" style="font-size:.68rem;">{{ item }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endif %}
+        </aside>
+    </div>
+</div>
+{% endblock %}

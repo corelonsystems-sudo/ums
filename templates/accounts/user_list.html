@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+{% block title %}Users{% endblock %}
+
+{% block extra_css %}
+<style>
+    .user-list-page .table td .btn { position: relative; z-index: 10; }
+    .user-list-page .table tbody tr:hover .btn { z-index: 20; }
+    .user-list-page .table td a.btn { display: inline-flex; align-items: center; gap: .25rem; }
+    .content-wrapper { padding-top: .45rem; }
+    .user-list-page { color: #4d5e72; font-size: .61rem; }
+    .users-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 8px; }
+    .users-heading .page-title { margin-bottom: 1px; color: #253b52; font-size: 1.1rem; font-weight: 750; }
+    .users-heading .page-title i { color: #1e3a5f; font-size: .95rem; }
+    .users-heading p { margin-top: 1px !important; color: #8793a1 !important; font-size: .62rem; }
+    .users-heading-actions .btn { padding: 4px 8px; font-size: .6rem; font-weight: 650; }
+    .users-breadcrumb { margin-bottom: 2px; color: #8793a1; font-size: .62rem; }
+    .users-breadcrumb a { color: inherit; text-decoration: none; }
+    .users-breadcrumb i { font-size: .52rem; }
+    .user-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, 250px); gap: 12px; align-items: start; }
+    .user-stat-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px; margin-bottom: 10px; }
+    .user-stat { min-height: 64px; padding: 8px 9px; border: 1px solid #e7edf3; border-radius: 8px; background: #fff; box-shadow: 0 3px 12px rgba(20,45,70,.03); overflow: hidden; }
+    .user-stat-top { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; color: #8793a1; font-size: .52rem; font-weight: 700; letter-spacing: .035em; line-height: 1.15; text-transform: uppercase; }
+    .user-stat-icon { display: inline-flex; width: 20px; height: 20px; flex: 0 0 20px; align-items: center; justify-content: center; border-radius: 50%; font-size: .62rem; }
+    .user-stat-value { color: #2d4055; font-size: .95rem; font-weight: 750; line-height: 1.1; }
+    .user-stat-note { margin-top: 2px; overflow: hidden; color: #96a1ae; font-size: .52rem; text-overflow: ellipsis; white-space: nowrap; }
+    .stat-blue .user-stat-icon { background: #e5f0ff; color: #2873d8; }
+    .stat-green .user-stat-icon { background: #e5f7ee; color: #22985a; }
+    .stat-pink .user-stat-icon { background: #fdeaf3; color: #cc4e8a; }
+    .stat-orange .user-stat-icon { background: #fff0df; color: #e28b25; }
+    .stat-purple .user-stat-icon { background: #f0eaff; color: #7951c8; }
+    .stat-red .user-stat-icon { background: #ffe8e8; color: #d45656; }
+    .stat-gray .user-stat-icon { background: #f0f2f5; color: #758193; }
+    .user-panel { overflow: hidden; border: 1px solid #e7edf3; border-radius: 8px; background: #fff; box-shadow: 0 3px 12px rgba(20,45,70,.03); }
+    .user-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-bottom: 1px solid #edf1f5; }
+    .user-panel-heading h2 { margin: 0; color: #2d4055; font-size: .75rem; font-weight: 700; }
+    .user-panel-heading h2 i { color: #1e3a5f; font-size: .72rem; }
+    .user-panel-heading .text-muted { color: #8793a1 !important; font-size: .55rem !important; }
+    .user-panel-body { padding: 8px 10px; }
+    .user-filter-grid { display: grid; grid-template-columns: minmax(210px, 1.5fr) repeat(2, minmax(135px, .9fr)) auto; gap: 6px; align-items: end; }
+    .user-filter-grid .form-label { margin-bottom: 2px; color: #8793a1; font-size: .52rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+    .user-filter-grid .form-control, .user-filter-grid .form-select, .user-panel-heading .form-select { height: 28px; padding: 3px 7px; border: 1px solid #dbe4ec; border-radius: 5px; color: #405269; font-size: .62rem; box-shadow: none; }
+    .user-filter-grid .form-select, .user-panel-heading .form-select { padding-right: 25px; }
+    .user-filter-grid .form-control:focus, .user-filter-grid .form-select:focus, .user-panel-heading .form-select:focus { border-color: rgba(30,58,95,.55); box-shadow: 0 0 0 2px rgba(30,58,95,.08); }
+    .user-filter-actions { display: flex; gap: 5px; }
+    .user-filter-actions .btn { height: 28px; padding: 3px 8px; font-size: .6rem; font-weight: 650; white-space: nowrap; }
+    .user-table-wrap { overflow-x: auto; }
+    .user-table { min-width: 680px; margin: 0; }
+    .user-table thead th { padding: 7px 6px; border-bottom: 1px solid #e9eef3; background: #f9fbfd; color: #8190a0; font-size: .56rem; font-weight: 700; text-transform: uppercase; letter-spacing: .035em; white-space: nowrap; }
+    .user-table tbody td { padding: 7px 6px; border-color: #f0f3f6; color: #4d5e72; font-size: .61rem; vertical-align: middle; }
+    .user-table tbody tr:last-child td { border-bottom: 0; }
+    .user-table tbody tr:hover { background: #fbfdff; }
+    .user-avatar { display: inline-flex; width: 27px; height: 27px; flex: 0 0 27px; align-items: center; justify-content: center; overflow: hidden; border-radius: 50%; background: #eaf1fb; color: #315d91; font-size: .58rem; font-weight: 700; object-fit: cover; }
+    .user-name { color: #394d63; font-size: .63rem; font-weight: 650; }
+    .user-email { display: block; max-width: 180px; overflow: hidden; color: #96a1ae; font-size: .55rem; text-overflow: ellipsis; white-space: nowrap; }
+    .user-id { color: #748397; font-size: .6rem; white-space: nowrap; }
+    .user-role { display: inline-flex; align-items: center; padding: 2px 6px; border-radius: 999px; background: #eaf1fb; color: #315d91; font-size: .53rem; font-weight: 650; white-space: nowrap; }
+    .user-status { display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px; border-radius: 999px; font-size: .53rem; font-weight: 650; white-space: nowrap; }
+    .user-status::before { width: 4px; height: 4px; border-radius: 50%; background: currentColor; content: ""; }
+    .status-active { background: #e8f7ee; color: #258452; }
+    .status-inactive { background: #f0f2f5; color: #718092; }
+    .user-aside { display: grid; gap: 10px; }
+    .user-aside .user-panel { margin-bottom: 0; }
+    .quick-actions-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+    .quick-action { display: flex; min-height: 54px; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1px solid #edf1f5; border-radius: 6px; color: #5f7084; font-size: .56rem; font-weight: 600; text-align: center; text-decoration: none; }
+    .quick-action:hover { border-color: #cad8e7; background: #f8fbff; color: #1e3a5f; }
+    .quick-action i { display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center; border-radius: 5px; background: #eaf1fb; color: #1e3a5f; font-size: .72rem; }
+    .quick-action.add-action i { background: #1e3a5f; color: #fff; }
+    .summary-list, .recent-list { display: grid; gap: 0; }
+    .summary-item, .recent-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 0; border-bottom: 1px solid #f0f3f6; color: #718094; font-size: .62rem; }
+    .summary-item:last-child, .recent-item:last-child { border-bottom: 0; }
+    .summary-label { display: inline-flex; align-items: center; gap: 4px; }
+    .summary-label i { color: #1e3a5f; font-size: .64rem; }
+    .summary-value { color: #405269; font-weight: 700; }
+    .recent-item { justify-content: flex-start; }
+    .recent-item .user-avatar { width: 24px; height: 24px; flex-basis: 24px; font-size: .53rem; }
+    .recent-item-copy { min-width: 0; flex: 1; }
+    .recent-item-name { overflow: hidden; color: #4e6074; font-size: .6rem; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+    .recent-item-date { color: #96a1ae; font-size: .53rem; }
+    .user-list-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-top: 1px solid #edf1f5; color: #8995a3; font-size: .6rem; }
+    .user-list-footer .pagination { margin: 0; }
+    .user-list-footer .page-link { padding: 2px 7px; border-color: #e8edf2; color: #52677f; font-size: .58rem; line-height: 1.4; }
+    .user-list-footer .page-item.active .page-link { border-color: #1e3a5f; background: #1e3a5f; color: #fff; }
+    .user-empty { padding: 18px 10px !important; color: #8793a1 !important; font-size: .61rem; text-align: center; }
+    .user-empty i { color: #b1bdc9; font-size: 1.1rem !important; }
+    @media (max-width: 1399.98px) { .user-stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @media (max-width: 991.98px) { .user-layout { grid-template-columns: 1fr; } .user-aside { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; } .user-aside .user-panel { margin-bottom: 0; } .user-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 575.98px) { .users-heading { align-items: flex-start; flex-direction: column; } .user-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .user-aside { grid-template-columns: 1fr; } .user-filter-grid { grid-template-columns: 1fr; } .user-list-footer { align-items: flex-start; flex-direction: column; } }
+    @media print { .user-aside, .users-heading-actions, .user-filter-panel, .user-list-footer, .sidebar, .navbar { display: none !important; } .user-layout { display: block; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="user-list-page">
+    <div class="users-heading">
+        <div>
+            <div class="users-breadcrumb"><a href="{% url 'dashboard' %}">Home</a> <i class="bi bi-chevron-right"></i> Users</div>
+            <h1 class="page-title"><i class="bi bi-people"></i> Users</h1>
+            <p class="text-muted mb-0">Review system accounts, roles, access status, and recent user records.</p>
+        </div>
+        <div class="users-heading-actions d-flex gap-2">
+            {% if can_manage_users %}
+            <a href="{% url 'accounts:register_user' %}" class="btn btn-primary btn-sm"><i class="bi bi-person-plus me-1"></i>Add User</a>
+            {% endif %}
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button>
+        </div>
+    </div>
+
+    <div class="user-layout">
+        <main>
+            <section class="user-stat-grid" aria-label="User totals">
+                <div class="user-stat stat-blue"><div class="user-stat-top"><span class="user-stat-icon"><i class="bi bi-people-fill"></i></span>Total Users</div><div class="user-stat-value">{{ summary.total|default:0 }}</div><div class="user-stat-note">All system accounts</div></div>
+                <div class="user-stat stat-green"><div class="user-stat-top"><span class="user-stat-icon"><i class="bi bi-check-circle"></i></span>Active</div><div class="user-stat-value">{{ summary.active|default:0 }}</div><div class="user-stat-note">Enabled accounts</div></div>
+                <div class="user-stat stat-red"><div class="user-stat-top"><span class="user-stat-icon"><i class="bi bi-slash-circle"></i></span>Inactive</div><div class="user-stat-value">{{ summary.inactive|default:0 }}</div><div class="user-stat-note">Disabled accounts</div></div>
+                <div class="user-stat stat-purple"><div class="user-stat-top"><span class="user-stat-icon"><i class="bi bi-shield-lock"></i></span>Administrators</div><div class="user-stat-value">{{ summary.administrators|default:0 }}</div><div class="user-stat-note">Admin-role users</div></div>
+                <div class="user-stat stat-pink"><div class="user-stat-top"><span class="user-stat-icon"><i class="bi bi-mortarboard"></i></span>Student Accounts</div><div class="user-stat-value">{{ summary.student_accounts|default:0 }}</div><div class="user-stat-note">Users with student role</div></div>
+                <div class="user-stat stat-orange"><div class="user-stat-top"><span class="user-stat-icon"><i class="bi bi-person-plus"></i></span>New This Month</div><div class="user-stat-value">{{ summary.new_this_month|default:0 }}</div><div class="user-stat-note">Recently created accounts</div></div>
+                <div class="user-stat stat-gray"><div class="user-stat-top"><span class="user-stat-icon"><i class="bi bi-calendar-plus"></i></span>Added Today</div><div class="user-stat-value">{{ summary.added_today|default:0 }}</div><div class="user-stat-note">Accounts created today</div></div>
+            </section>
+
+            <section class="user-panel user-filter-panel mb-3">
+                <div class="user-panel-heading"><h2><i class="bi bi-funnel me-1"></i>Find Users</h2><span class="text-muted small">Filter system accounts</span></div>
+                <div class="user-panel-body">
+                    <form method="get" class="user-filter-grid">
+                        <div>
+                            <label for="user-search" class="form-label">Name, username, email, or phone</label>
+                            <input id="user-search" type="search" name="search" class="form-control form-control-sm" value="{{ search }}" placeholder="Search user accounts">
+                        </div>
+                        <div>
+                            <label for="user-role" class="form-label">Role</label>
+                            <select id="user-role" name="role" class="form-select form-select-sm">
+                                <option value="">All roles</option>
+                                {% for value, label in roles %}
+                                <option value="{{ value }}" {% if role_filter == value %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="user-status" class="form-label">Status</label>
+                            <select id="user-status" name="status" class="form-select form-select-sm">
+                                <option value="">All statuses</option>
+                                <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+                                <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+                            </select>
+                        </div>
+                        <div class="user-filter-actions">
+                            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search me-1"></i>Search</button>
+                            <a href="{% url 'accounts:user_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</a>
+                        </div>
+                        <input type="hidden" name="per_page" value="{{ per_page }}">
+                    </form>
+                </div>
+            </section>
+
+            <section class="user-panel">
+                <div class="user-panel-heading">
+                    <h2><i class="bi bi-list-ul me-1"></i>Users List</h2>
+                    <form method="get" class="d-flex align-items-center gap-2">
+                        {% if search %}<input type="hidden" name="search" value="{{ search }}">{% endif %}
+                        {% if role_filter %}<input type="hidden" name="role" value="{{ role_filter }}">{% endif %}
+                        {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+                        <label for="per-page" class="text-muted small">Show</label>
+                        <select id="per-page" name="per_page" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="7" {% if per_page == "7" %}selected{% endif %}>7</option>
+                            <option value="10" {% if per_page == "10" %}selected{% endif %}>10</option>
+                            <option value="25" {% if per_page == "25" %}selected{% endif %}>25</option>
+                            <option value="50" {% if per_page == "50" %}selected{% endif %}>50</option>
+                            <option value="100" {% if per_page == "100" %}selected{% endif %}>100</option>
+                        </select>
+                        <span class="text-muted small">entries</span>
+                    </form>
+                </div>
+                <div class="user-table-wrap">
+                    <table class="table user-table">
+                        <thead>
+                            <tr><th>User</th><th>Email</th><th>Role</th><th>Phone</th><th>Status</th><th>Joined</th><th class="text-end">Actions</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for u in users %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        {% if u.profile_picture %}
+                                        <img class="user-avatar" src="{{ u.profile_picture.url }}" alt="">
+                                        {% else %}
+                                        <span class="user-avatar">{% if u.first_name or u.last_name %}{{ u.first_name|first|upper }}{{ u.last_name|first|upper }}{% else %}{{ u.username|slice:":2"|upper }}{% endif %}</span>
+                                        {% endif %}
+                                        <span><span class="user-name">{{ u.get_full_name|default:u.username }}</span><span class="user-email">@{{ u.username }}</span></span>
+                                    </div>
+                                </td>
+                                <td><span class="user-id">{{ u.email|default:"—" }}</span></td>
+                                <td><span class="user-role">{{ u.get_role_display }}</span></td>
+                                <td><span class="user-id">{{ u.phone_number|default:"—" }}</span></td>
+                                <td><span class="user-status {% if u.is_active %}status-active{% else %}status-inactive{% endif %}">{% if u.is_active %}Active{% else %}Inactive{% endif %}</span></td>
+                                <td><span class="user-id">{{ u.date_joined|date:"M j, Y" }}</span></td>
+                                <td class="text-end">
+                                    {% if u.pk != user.pk %}
+                                    <button type="button" onclick="loadModalForm('/quick-edit/edit_user/{{ u.pk }}/', '<i class=&quot;bi bi-pencil me-2&quot;></i>Edit User', 'Save Changes')" class="btn btn-sm btn-outline-secondary" title="Edit user"><i class="bi bi-pencil"></i></button>
+                                    <button type="button" onclick="loadModalForm('/users/{{ u.pk }}/reset-password/', '<i class=&quot;bi bi-key me-2&quot;></i>Reset Password', 'Reset Password')" class="btn btn-sm btn-outline-warning" title="Reset password"><i class="bi bi-key"></i></button>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="7" class="user-empty"><i class="bi bi-people d-block fs-4 mb-2"></i>No users match these filters.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="user-list-footer">
+                    <span>Showing {{ page_obj.start_index|default:0 }}–{{ page_obj.end_index|default:0 }} of {{ page_obj.paginator.count }} users</span>
+                    {% if page_obj.paginator.num_pages > 1 %}
+                    <nav aria-label="User pages">
+                        <ul class="pagination pagination-sm">
+                            <li class="page-item {% if not page_obj.has_previous %}disabled{% endif %}"><a class="page-link" href="?{% if query_params %}{{ query_params }}&amp;{% endif %}per_page={{ per_page }}&amp;page={% if page_obj.has_previous %}{{ page_obj.previous_page_number }}{% else %}1{% endif %}" aria-label="Previous">‹</a></li>
+                            {% for page_number in page_obj.paginator.page_range %}
+                                {% if page_number == page_obj.number or page_number == 1 or page_number == page_obj.paginator.num_pages or page_number >= page_obj.number|add:"-2" and page_number <= page_obj.number|add:"2" %}
+                                <li class="page-item {% if page_number == page_obj.number %}active{% endif %}"><a class="page-link" href="?{% if query_params %}{{ query_params }}&amp;{% endif %}per_page={{ per_page }}&amp;page={{ page_number }}">{{ page_number }}</a></li>
+                                {% endif %}
+                            {% endfor %}
+                            <li class="page-item {% if not page_obj.has_next %}disabled{% endif %}"><a class="page-link" href="?{% if query_params %}{{ query_params }}&amp;{% endif %}per_page={{ per_page }}&amp;page={% if page_obj.has_next %}{{ page_obj.next_page_number }}{% else %}{{ page_obj.paginator.num_pages }}{% endif %}" aria-label="Next">›</a></li>
+                        </ul>
+                    </nav>
+                    {% endif %}
+                </div>
+            </section>
+        </main>
+
+        <aside class="user-aside">
+            <section class="user-panel">
+                <div class="user-panel-heading"><h2><i class="bi bi-lightning-charge me-1"></i>Quick Actions</h2></div>
+                <div class="user-panel-body">
+                    <div class="quick-actions-grid">
+                        <button type="button" class="quick-action" style="background:#fff;border:1px solid #edf1f5;cursor:pointer;" onclick="exportTableToCSV('export.csv')"><i class="bi bi-download"></i>Export List</button>
+                        
+                        {% if can_manage_users %}
+                        <a class="quick-action add-action" href="{% url 'accounts:register_user' %}"><i class="bi bi-person-plus"></i>Add User</a>
+                        {% endif %}
+                        <button type="button" onclick="window.print()" class="quick-action bg-white" type="button" onclick="window.print()"><i class="bi bi-printer"></i>Print List</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="user-panel">
+                <div class="user-panel-heading"><h2><i class="bi bi-bar-chart-line me-1"></i>User Summary</h2><span class="text-muted small">Today</span></div>
+                <div class="user-panel-body summary-list">
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-people"></i>Total users</span><span class="summary-value">{{ summary.total|default:0 }}</span></div>
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-check-circle"></i>Active</span><span class="summary-value">{{ summary.active|default:0 }}</span></div>
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-slash-circle"></i>Inactive</span><span class="summary-value">{{ summary.inactive|default:0 }}</span></div>
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-person-plus"></i>Added today</span><span class="summary-value">{{ summary.added_today|default:0 }}</span></div>
+                </div>
+            </section>
+
+            <section class="user-panel">
+                <div class="user-panel-heading"><h2><i class="bi bi-clock-history me-1"></i>Recent User Records</h2></div>
+                <div class="user-panel-body recent-list">
+                    {% for u in recent_users %}
+                    <div class="recent-item">
+                        {% if u.profile_picture %}
+                        <img class="user-avatar" src="{{ u.profile_picture.url }}" alt="">
+                        {% else %}
+                        <span class="user-avatar">{% if u.first_name or u.last_name %}{{ u.first_name|first|upper }}{{ u.last_name|first|upper }}{% else %}{{ u.username|slice:":2"|upper }}{% endif %}</span>
+                        {% endif %}
+                        <div class="recent-item-copy"><div class="recent-item-name">{{ u.get_full_name|default:u.username }}</div><div class="recent-item-date">{{ u.get_role_display }} · {{ u.date_joined|date:"M j, Y" }}</div></div>
+                    </div>
+                    {% empty %}
+                    <div class="text-muted small">No user records yet.</div>
+                    {% endfor %}
+                </div>
+            </section>
+        </aside>
+    </div>
+</div>
+{% endblock %}

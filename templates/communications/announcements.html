@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Communications{% endblock %}
+
+{% block content %}
+<div class="module-directory-page">
+    <div class="module-heading">
+        <div>
+            <div class="module-breadcrumb"><a href="{% url 'dashboard' %}">Home</a> <i class="bi bi-chevron-right"></i> Communications</div>
+            <h1 class="page-title"><i class="bi bi-megaphone me-1"></i>Communications</h1>
+            <p class="text-muted mb-0">Review published announcements, audiences, priority, and communication activity.</p>
+        </div>
+        <div class="module-heading-actions">
+            <a href="{% url 'communications:inbox' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-inbox me-1"></i>Inbox</a>
+            {% if user.is_admin or user.is_registrar or user.is_lecturer %}
+            <a href="{% url 'communications:create_announcement' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>New Announcement</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="module-layout">
+        <main>
+            <section class="module-stat-grid" aria-label="Communication totals">
+                <div class="module-stat stat-blue"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-megaphone"></i></span>Announcements</div><div class="module-stat-value">{{ summary.total|default:0 }}</div><div class="module-stat-note">Visible in your scope</div></div>
+                <div class="module-stat stat-red"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-exclamation-circle"></i></span>Urgent</div><div class="module-stat-value">{{ summary.urgent|default:0 }}</div><div class="module-stat-note">Urgent priority</div></div>
+                <div class="module-stat stat-orange"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-flag"></i></span>High Priority</div><div class="module-stat-value">{{ summary.high|default:0 }}</div><div class="module-stat-note">Important notices</div></div>
+                <div class="module-stat stat-green"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-people"></i></span>Everyone</div><div class="module-stat-value">{{ summary.everyone|default:0 }}</div><div class="module-stat-note">University-wide audience</div></div>
+                <div class="module-stat stat-purple"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-diagram-3"></i></span>Departmental</div><div class="module-stat-value">{{ summary.departmental|default:0 }}</div><div class="module-stat-note">Targeted departments</div></div>
+            </section>
+
+            <section class="module-panel module-filter-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-funnel me-1"></i>Find Announcements</h2><span class="text-muted small">Filter communication records</span></div>
+                <div class="module-panel-body">
+                    <form method="get" class="module-filter-grid">
+                        <div>
+                            <label class="form-label" for="announcement-search">Title or content</label>
+                            <input id="announcement-search" type="search" name="search" class="form-control form-control-sm" placeholder="Search announcements" value="{{ search }}">
+                        </div>
+                        <div>
+                            <label class="form-label" for="announcement-audience">Audience</label>
+                            <select id="announcement-audience" name="audience" class="form-select form-select-sm">
+                                <option value="">All audiences</option>
+                                {% for value, label in audiences %}<option value="{{ value }}" {% if audience_filter == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label" for="announcement-priority">Priority</label>
+                            <select id="announcement-priority" name="priority" class="form-select form-select-sm">
+                                <option value="">All priorities</option>
+                                {% for value, label in priorities %}<option value="{{ value }}" {% if priority_filter == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="module-filter-actions">
+                            <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>Search</button>
+                            <a href="{% url 'communications:announcements' %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</a>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-list-ul me-1"></i>Announcements List</h2><div class="d-flex align-items-center gap-2"><span class="text-muted small">{{ page_obj.paginator.count }} records</span>{% include "includes/per_page_selector.html" %}</div></div>
+                <div class="module-panel-body">
+                    {% for ann in announcements %}
+                    <div class="recent-item align-items-start py-2">
+                        <span class="recent-item-icon"><i class="bi bi-megaphone"></i></span>
+                        <div class="recent-item-copy">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div class="recent-item-name">{% if ann.priority == 'urgent' %}<i class="bi bi-exclamation-circle text-danger me-1"></i>{% endif %}{{ ann.title }}</div>
+                                <span class="badge bg-{% if ann.priority == 'urgent' %}danger{% elif ann.priority == 'high' %}warning{% else %}info{% endif %}">{{ ann.get_priority_display }}</span>
+                            </div>
+                            <p class="mb-1 mt-1">{{ ann.content|truncatewords:35 }}</p>
+                            <div class="recent-item-date"><i class="bi bi-person me-1"></i>{{ ann.author.get_full_name|default:ann.author.username }} <i class="bi bi-clock ms-2 me-1"></i>{{ ann.publish_date|date:"M d, Y H:i" }} <span class="badge bg-secondary badge-role ms-2">{{ ann.get_target_audience_display }}</span></div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="module-empty"><i class="bi bi-megaphone"></i>No announcements match these filters.</div>
+                    {% endfor %}
+                </div>
+                {% include "includes/list_pagination_footer.html" %}
+            </section>
+        </main>
+
+        <aside class="module-aside">
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-lightning-charge me-1"></i>Quick Actions</h2></div>
+                <div class="module-panel-body">
+                    <div class="quick-actions-grid">
+                        <button type="button" class="quick-action" style="background:#fff;border:1px solid #edf1f5;cursor:pointer;" onclick="window.print()"><i class="bi bi-printer"></i>Print List</button>
+                        
+                        <button type="button" class="quick-action" style="background:#fff;border:1px solid #edf1f5;cursor:pointer;" onclick="exportTableToCSV('export.csv')"><i class="bi bi-download"></i>Export List</button>
+                        
+                        {% if user.is_admin or user.is_registrar or user.is_lecturer %}
+                        <a class="quick-action add-action" href="{% url 'communications:create_announcement' %}"><i class="bi bi-megaphone"></i>Announce</a>
+                        {% endif %}
+                        <a class="quick-action" href="{% url 'communications:compose' %}"><i class="bi bi-pencil-square"></i>Compose</a>
+                        <a class="quick-action" href="{% url 'communications:inbox' %}"><i class="bi bi-inbox"></i>Inbox</a>
+                        <a class="quick-action" href="{% url 'communications:sent' %}"><i class="bi bi-send"></i>Sent</a>
+                    </div>
+                </div>
+            </section>
+
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-bar-chart-line me-1"></i>Communication Summary</h2><span class="text-muted small">Current</span></div>
+                <div class="module-panel-body summary-list">
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-megaphone"></i>Visible notices</span><span class="summary-value">{{ summary.total|default:0 }}</span></div>
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-exclamation-circle"></i>Urgent</span><span class="summary-value">{{ summary.urgent|default:0 }}</span></div>
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-people"></i>Everyone</span><span class="summary-value">{{ summary.everyone|default:0 }}</span></div>
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-diagram-3"></i>Departmental</span><span class="summary-value">{{ summary.departmental|default:0 }}</span></div>
+                </div>
+            </section>
+
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-clock-history me-1"></i>Recent Messages</h2></div>
+                <div class="module-panel-body recent-list">
+                    {% for message in communication_activity %}
+                    <div class="recent-item">
+                        <span class="recent-item-icon"><i class="bi bi-envelope"></i></span>
+                        <div class="recent-item-copy"><div class="recent-item-name">{{ message.subject }}</div><div class="recent-item-date">{% if message.sender == user %}To {{ message.recipient.get_full_name|default:message.recipient.username }}{% else %}From {{ message.sender.get_full_name|default:message.sender.username }}{% endif %} · {{ message.sent_at|date:"M j, Y" }}</div></div>
+                    </div>
+                    {% empty %}
+                    <div class="text-muted small">No message activity yet.</div>
+                    {% endfor %}
+                </div>
+            </section>
+        </aside>
+    </div>
+</div>
+{% endblock %}

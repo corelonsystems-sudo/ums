@@ -1,0 +1,28 @@
+{% extends "two_factor/_base_focus.html" %}
+{% block title %}Two-Factor Authentication Enabled{% endblock %}
+{% load i18n %}
+
+{% block content %}
+  <div class="text-center py-2">
+    <div class="tf-shield-icon mx-auto mb-3" style="width:56px;height:56px;flex-basis:56px;font-size:1.6rem;background:rgba(22,101,52,.08);color:#166534;">
+      <i class="bi bi-check-lg"></i>
+    </div>
+    <h1>{% trans "Two-Factor Authentication Enabled" %}</h1>
+    <p>{% blocktrans trimmed %}Congratulations, you've successfully enabled two-factor
+        authentication. Your account is now protected.{% endblocktrans %}</p>
+
+    {% if not phone_methods %}
+      <div class="d-grid mt-3">
+        <a href="/" class="btn btn-primary"><i class="bi bi-speedometer2 me-1"></i>{% trans "Continue to Dashboard" %}</a>
+      </div>
+    {% else %}
+      <p>{% blocktrans trimmed %}However, it might happen that you don't have access to
+        your primary token device. To enable account recovery, add a phone
+        number.{% endblocktrans %}</p>
+      <div class="d-flex justify-content-center gap-2 mt-3">
+        <a href="{% url 'two_factor:profile' %}" class="btn btn-link">{% trans "Back to Account Security" %}</a>
+        <a href="{% url 'two_factor:phone_create' %}" class="btn btn-primary">{% trans "Add Phone Number" %}</a>
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

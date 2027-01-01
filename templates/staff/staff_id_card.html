@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staff ID Card — {{ staff_member.user.get_full_name }}</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: #e8edf3;
+    color: #24384e;
+    font-family: Arial, Helvetica, sans-serif;
+  }
+  .print-actions {
+    display: flex; justify-content: center; gap: 8px;
+    padding: 14px 12px;
+  }
+  .print-actions button {
+    padding: 6px 12px; border: 0; border-radius: 5px;
+    background: #1e3a5f; color: #fff; cursor: pointer;
+    font-size: 12px; font-weight: 700;
+  }
+  .print-actions button.secondary { background: #6b7a8c; }
+  .print-sheet {
+    display: flex; justify-content: center; align-items: flex-start;
+    padding: 8mm 0 18mm;
+  }
+  .staff-id-card {
+    position: relative;
+    width: 86mm; height: 54mm;
+    overflow: hidden;
+    border-radius: 3mm;
+    background: #fff;
+    box-shadow: 0 5mm 14mm rgba(23,42,64,.24);
+    zoom: 1.45;
+  }
+  .id-card-top {
+    position: absolute; inset: 0 0 auto 0; height: 22mm;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 14% 10%, rgba(74,222,188,.36) 0 9mm, transparent 9.2mm),
+      radial-gradient(circle at 88% 10%, rgba(255,255,255,.12) 0 10mm, transparent 10.2mm),
+      linear-gradient(126deg, #1b8a73 0%, #24756f 27%, #1e3a5f 58%, #0d2c5d 100%);
+    color: #fff;
+  }
+  .id-card-top::after {
+    content: ""; position: absolute; inset: 0;
+    background-image:
+      linear-gradient(45deg, rgba(255,255,255,.045) 25%, transparent 25%),
+      linear-gradient(-45deg, rgba(255,255,255,.045) 25%, transparent 25%);
+    background-size: 8mm 8mm;
+    opacity: .65;
+  }
+  .id-brand {
+    position: absolute; z-index: 1; top: 3.2mm; left: 5mm;
+    display: flex; align-items: center; gap: 2mm;
+  }
+  .id-brand-mark {
+    display: flex; align-items: center; justify-content: center;
+    width: 7mm; height: 7mm;
+    border: .55mm solid rgba(255,255,255,.9); border-radius: 1.4mm;
+    font-size: 2.15mm; font-weight: 800; letter-spacing: .25mm;
+  }
+  .id-brand-name { font-size: 2.1mm; font-weight: 700; line-height: 1.1; }
+  .id-brand-name small { display: block; margin-top: .7mm; font-size: 1.45mm; font-weight: 500; opacity: .82; }
+  .id-status {
+    position: absolute; z-index: 1; top: 3.6mm; right: 5mm;
+    padding: 1mm 1.8mm; border-radius: 999px;
+    background: rgba(255,255,255,.16); border: .18mm solid rgba(255,255,255,.45);
+    font-size: 1.7mm; font-weight: 800; letter-spacing: .18mm; text-transform: uppercase;
+  }
+  .id-card-title {
+    position: absolute; z-index: 1; top: 10.8mm; left: 25mm; right: 2mm;
+    margin: 0; text-align: center;
+    font-size: 4.8mm; font-weight: 800; letter-spacing: -.08mm;
+    text-shadow: 0 .5mm 1mm rgba(0,0,0,.18);
+  }
+  .id-photo, .id-photo-fallback {
+    position: absolute; z-index: 3; top: 9.5mm; left: 5mm;
+    width: 25mm; height: 25mm;
+    border: 1.2mm solid rgba(255,255,255,.95); border-radius: 50%;
+    box-shadow: 0 .8mm 2mm rgba(16,35,55,.24);
+  }
+  .id-photo { object-fit: cover; background: #fff; }
+  .id-photo-fallback {
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(145deg, #e7edf4, #cbd7e4);
+    color: #1e3a5f; font-size: 7mm; font-weight: 800;
+  }
+  .id-details {
+    position: absolute; z-index: 2; top: 24.4mm; left: 34mm; right: 17.5mm;
+    display: grid; gap: .8mm;
+  }
+  .id-detail-row {
+    display: flex; align-items: baseline; min-width: 0;
+    font-size: 2mm; line-height: 1.12;
+  }
+  .id-detail-row span {
+    width: 15mm; flex: 0 0 15mm;
+    color: #788797; font-weight: 700;
+  }
+  .id-detail-row strong {
+    min-width: 0; overflow: hidden;
+    color: #263b51; font-weight: 700;
+    text-overflow: ellipsis; white-space: nowrap;
+  }
+  .id-detail-row strong::before { content: ":  "; color: #8b98a6; font-weight: 500; }
+  .id-barcode {
+    position: absolute; z-index: 2; left: 5mm; bottom: 4mm;
+    width: 25mm; text-align: center;
+  }
+  .id-barcode-visual {
+    height: 6.5mm; margin-bottom: .7mm;
+    background-color: #fff;
+    background-image: repeating-linear-gradient(90deg, #17253a 0 .45mm, transparent .45mm .9mm, #17253a .9mm 1.65mm, transparent 1.65mm 2.1mm, #17253a 2.1mm 2.55mm, transparent 2.55mm 3.3mm, #17253a 3.3mm 4mm, transparent 4mm 4.55mm);
+    background-size: 5.2mm 6.5mm;
+  }
+  .id-barcode-number {
+    color: #334960; font-family: "Courier New", monospace;
+    font-size: 1.55mm; font-weight: 800; letter-spacing: .2mm;
+  }
+  .id-qr {
+    position: absolute; z-index: 2; right: 4mm; bottom: 4mm;
+    width: 12.5mm; height: 12.5mm; padding: .55mm;
+    border: .18mm solid #d8e1e9; border-radius: .8mm; background: #fff;
+    image-rendering: pixelated;
+  }
+  .id-footer-strip {
+    position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: 1.7mm;
+    background: linear-gradient(90deg, #1b8a73, #1e3a5f, #0d2c5d);
+  }
+  @page { margin: 8mm; }
+  @media print {
+    body { background: #fff; }
+    .print-actions { display: none !important; }
+    .print-sheet { padding: 0; display: block; }
+    .staff-id-card { zoom: 1; box-shadow: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<div class="print-actions">
+  <button type="button" onclick="window.print()">Print ID Card</button>
+  <button type="button" class="secondary" onclick="window.close()">Close</button>
+</div>
+<div class="print-sheet">
+  <article class="staff-id-card" aria-label="Printable staff identification card">
+    <div class="id-card-top">
+      <div class="id-brand">
+        <div class="id-brand-mark">UMS</div>
+        <div class="id-brand-name">University Management System<small>Official staff identification</small></div>
+      </div>
+      <div class="id-status">{% if staff_member.is_active %}Active{% else %}Inactive{% endif %}</div>
+      <h1 class="id-card-title">Staff ID Card</h1>
+    </div>
+
+    {% if staff_member.user.profile_picture %}
+    <img class="id-photo" src="{{ staff_member.user.profile_picture.url }}" alt="{{ staff_member.user.get_full_name }}">
+    {% else %}
+    <div class="id-photo-fallback" aria-hidden="true">{{ staff_member.user.first_name.0|default:"S" }}{{ staff_member.user.last_name.0|default:"T" }}</div>
+    {% endif %}
+
+    <div class="id-details">
+      <div class="id-detail-row"><span>Name</span><strong>{{ staff_member.user.get_full_name|default:"—" }}</strong></div>
+      <div class="id-detail-row"><span>Staff ID</span><strong>{{ staff_member.staff_id|default:"—" }}</strong></div>
+      <div class="id-detail-row"><span>Department</span><strong>{% if staff_member.department %}{{ staff_member.department.name }}{% else %}Not assigned{% endif %}</strong></div>
+      <div class="id-detail-row"><span>Position</span><strong>{% if staff_member.rank %}{{ staff_member.get_rank_display }}{% else %}{{ staff_member.get_staff_type_display }}{% endif %}</strong></div>
+      <div class="id-detail-row"><span>D.O.B</span><strong>{% if staff_member.user.date_of_birth %}{{ staff_member.user.date_of_birth|date:"d/m/Y" }}{% else %}Not recorded{% endif %}</strong></div>
+      <div class="id-detail-row"><span>Employed</span><strong>{% if staff_member.date_employed %}{{ staff_member.date_employed|date:"d/m/Y" }}{% else %}Not recorded{% endif %}</strong></div>
+    </div>
+
+    <div class="id-barcode" aria-hidden="true">
+      <div class="id-barcode-visual"></div>
+      <div class="id-barcode-number">{{ staff_member.staff_id }}</div>
+    </div>
+    <img class="id-qr" src="data:image/png;base64,{{ staff_qr_code }}" alt="QR code for {{ staff_member.staff_id }}">
+    <div class="id-footer-strip"></div>
+  </article>
+</div>
+<script>
+  window.addEventListener('load', function () {
+    window.setTimeout(function () { window.print(); }, 250);
+  });
+</script>
+</body>
+</html>

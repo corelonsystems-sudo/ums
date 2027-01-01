@@ -1,0 +1,16 @@
+<div class="module-list-footer">
+    <span>Showing {{ page_obj.start_index|default:0 }}–{{ page_obj.end_index|default:0 }} of {{ page_obj.paginator.count }} records</span>
+    {% if page_obj.paginator.num_pages > 1 %}
+    <nav aria-label="List pages">
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item {% if not page_obj.has_previous %}disabled{% endif %}"><a class="page-link" href="?{% if query_params %}{{ query_params }}&amp;{% endif %}per_page={{ per_page }}&amp;page={% if page_obj.has_previous %}{{ page_obj.previous_page_number }}{% else %}1{% endif %}" aria-label="Previous">&lsaquo;</a></li>
+            {% for page_number in page_obj.paginator.page_range %}
+                {% if page_number == page_obj.number or page_number == 1 or page_number == page_obj.paginator.num_pages or page_number >= page_obj.number|add:"-2" and page_number <= page_obj.number|add:"2" %}
+                <li class="page-item {% if page_number == page_obj.number %}active{% endif %}"><a class="page-link" href="?{% if query_params %}{{ query_params }}&amp;{% endif %}per_page={{ per_page }}&amp;page={{ page_number }}">{{ page_number }}</a></li>
+                {% endif %}
+            {% endfor %}
+            <li class="page-item {% if not page_obj.has_next %}disabled{% endif %}"><a class="page-link" href="?{% if query_params %}{{ query_params }}&amp;{% endif %}per_page={{ per_page }}&amp;page={% if page_obj.has_next %}{{ page_obj.next_page_number }}{% else %}{{ page_obj.paginator.num_pages }}{% endif %}" aria-label="Next">&rsaquo;</a></li>
+        </ul>
+    </nav>
+    {% endif %}
+</div>

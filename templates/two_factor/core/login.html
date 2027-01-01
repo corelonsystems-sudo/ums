@@ -1,0 +1,135 @@
+{% extends "two_factor/_base_focus.html" %}
+{% block title %}Two-Factor Authentication — University Management System{% endblock %}
+{% load i18n %}
+{% load two_factor_tags %}
+
+{% block extra_media %}
+  {{ form.media }}
+{% endblock %}
+
+{% block content %}
+  {% if wizard.steps.current == 'token' %}
+  <div class="tf-shield-row">
+    <div class="tf-shield-icon"><i class="bi bi-shield-lock-fill"></i></div>
+    <div>
+      <h1 class="mb-0">{% trans "Verify Your Identity" %}</h1>
+      <p class="mb-0">{{ device|as_verbose_action }}</p>
+    </div>
+  </div>
+  {% elif wizard.steps.current == 'backup' %}
+  <div class="tf-shield-row">
+    <div class="tf-shield-icon"><i class="bi bi-key-fill"></i></div>
+    <div>
+      <h1 class="mb-0">{% trans "Backup Token" %}</h1>
+      <p class="mb-0">{% trans "Enter one of the backup tokens generated for your account." %}</p>
+    </div>
+  </div>
+  {% else %}
+  <div class="tf-shield-row">
+    <div class="tf-shield-icon"><i class="bi bi-person-fill"></i></div>
+    <div>
+      <h1 class="mb-0">{% trans "Login" %}</h1>
+      <p class="mb-0">{% trans "Enter your credentials." %}</p>
+    </div>
+  </div>
+  {% endif %}
+
+  <form action="" method="post">
+    {% csrf_token %}
+    {% if wizard.steps.current == 'auth' %}
+    {{ wizard.management_form }}
+    {% if wizard.form.non_field_errors %}
+    <ul class="errorlist" style="list-style:none;padding:0;margin:0 0 .6rem;">
+      {% for error in wizard.form.non_field_errors %}
+      <li style="padding:5px 9px;border-radius:5px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:.64rem;">{{ error }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    <div class="tf-form">
+      <div class="mb-3">
+        <label for="{{ wizard.form.username.id_for_label }}">{% trans "Username" %}</label>
+        {{ wizard.form.username }}
+        {% for error in wizard.form.username.errors %}<ul class="errorlist"><li>{{ error }}</li></ul>{% endfor %}
+      </div>
+      <div class="mb-2">
+        <label for="{{ wizard.form.password.id_for_label }}">{% trans "Password" %}</label>
+        <div style="position:relative;">
+          {{ wizard.form.password }}
+          <button type="button" id="tfPwToggle" tabindex="-1" aria-label="Show password"
+              style="position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:#96a1ae;font-size:.8rem;padding:2px 4px;">
+            <i class="bi bi-eye"></i>
+          </button>
+        </div>
+        {% for error in wizard.form.password.errors %}<ul class="errorlist"><li>{{ error }}</li></ul>{% endfor %}
+      </div>
+      <div class="text-end mb-1">
+        <a href="/password-reset/" style="font-size:.68rem;">{% trans "Forgot your password?" %}</a>
+      </div>
+    </div>
+    {% else %}
+    {% include "two_factor/_wizard_forms.html" %}
+    {% endif %}
+
+    {# hidden submit button to enable [enter] key #}
+    <input type="submit" value="" hidden />
+
+    {% if other_devices %}
+      <p class="mt-3 mb-1">{% trans "Or, alternatively, use one of your other authentication methods:" %}</p>
+      <div class="d-grid gap-2">
+        {% for other in other_devices %}
+        <button name="challenge_device" value="{{ other.persistent_id }}"
+                class="btn btn-secondary" type="submit">
+          {{ other|as_action }}
+        </button>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% if wizard.steps.current == 'auth' %}
+    <div class="tf-actions">
+      <div class="spacer"></div>
+      <button type="submit" class="btn btn-primary" style="width:100%;padding:9px 14px;">
+        <i class="bi bi-box-arrow-in-right me-1"></i>{% trans "Sign In" %}
+      </button>
+      <div class="spacer"></div>
+    </div>
+    {% else %}
+    {% include "two_factor/_wizard_actions.html" %}
+    {% endif %}
+  </form>
+
+  {% if backup_tokens %}
+  <hr>
+  <form action="" method="post">
+    {% csrf_token %}
+    <p class="mb-1">{% trans "As a last resort, you can use a backup token:" %}</p>
+    <button name="wizard_goto_step" type="submit" value="backup"
+        class="btn btn-sm btn-secondary"><i class="bi bi-key me-1"></i>{% trans "Use Backup Token" %}</button>
+  </form>
+  {% endif %}
+
+  <script>
+    (function() {
+      var pwInput = document.querySelector('input[type="password"]');
+      var pwToggle = document.getElementById('tfPwToggle');
+      if (pwInput && pwToggle) {
+        pwToggle.addEventListener('click', function () {
+          var show = pwInput.type === 'password';
+          pwInput.type = show ? 'text' : 'password';
+          this.innerHTML = show ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
+          pwInput.focus();
+        });
+      }
+      var userInput = document.querySelector('input[name="auth-username"]');
+      if (userInput) userInput.focus();
+      var tokenInput = document.querySelector('input[name*="token"]');
+      if (tokenInput) {
+        tokenInput.classList.add('tf-token-input');
+        tokenInput.setAttribute('autofocus', 'autofocus');
+        tokenInput.setAttribute('autocomplete', 'one-time-code');
+        tokenInput.setAttribute('inputmode', 'numeric');
+        tokenInput.focus();
+      }
+    })();
+  </script>
+{% endblock %}

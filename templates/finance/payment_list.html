@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}Payment Records{% endblock %}
+
+{% block content %}
+<div class="module-directory-page">
+        <div class="module-heading">
+        <div>
+            <div class="module-breadcrumb"><a href="{% url 'dashboard' %}">Home</a> <i class="bi bi-chevron-right"></i> Finance <i class="bi bi-chevron-right"></i> Payments</div>
+            <h1 class="page-title"><i class="bi bi-cash me-1"></i>Payments</h1>
+            <p class="text-muted mb-0">Track student payments and receipts.</p>
+        </div>
+    </div>
+
+    <div class="module-layout">
+        <main>
+            {% if directory_stats %}
+            <section class="module-stat-grid" aria-label="Summary">
+                {% for s in directory_stats %}
+                <div class="module-stat {{ s.color }}"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi {{ s.icon }}"></i></span>{{ s.label }}</div><div class="module-stat-value">{{ s.value }}</div><div class="module-stat-note">{{ s.note }}</div></div>
+                {% endfor %}
+            </section>
+            {% endif %}
+
+
+
+
+<div class="card mb-3">
+    <div class="card-body py-3">
+        
+            <section class="module-panel module-filter-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-funnel me-1"></i>Find Payments</h2><span class="text-muted" style="font-size:.6rem;">Search and refine the directory</span></div>
+                <div class="module-panel-body"><form method="get" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label mb-1" style="font-size:.8rem;">Search</label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" name="search" value="{{ search }}" class="form-control" placeholder="Receipt #, student name, reference…">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label mb-1" style="font-size:.8rem;">Method</label>
+                <select name="method" class="form-select form-select-sm">
+                    <option value="">All Methods</option>
+                    {% for val, label in methods %}
+                    <option value="{{ val }}" {% if method_filter == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label mb-1" style="font-size:.8rem;">Status</label>
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Statuses</option>
+                    {% for val, label in statuses %}
+                    <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-1">
+                <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Filter</button>
+                <a href="{% url 'finance:payment_list' %}" class="btn btn-outline-secondary btn-sm">Clear</a>
+            </div>
+        </form>
+                </div>
+            </section>
+
+    </div>
+</div>
+
+<div class="card">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 px-3 py-2 border-bottom">
+        <h2 style="margin:0;color:#2d4055;font-size:.76rem;font-weight:700;"><i class="bi bi-list-ul me-1"></i>Payment Directory</h2>
+        {% include "includes/per_page_selector.html" %}
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Receipt #</th>
+                    <th>Student</th>
+                    <th>Invoice</th>
+                    <th class="text-end">Amount (UGX)</th>
+                    <th>Method</th>
+                    <th>Reference</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th>Processed By</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in payments %}
+                <tr>
+                    <td><code class="fw-bold">{{ p.receipt_number }}</code></td>
+                    <td>
+                        <div class="fw-medium">{{ p.student.user.get_full_name }}</div>
+                        <small class="text-muted">{{ p.student.student_id }}</small>
+                    </td>
+                    <td>
+                        <a href="{% url 'finance:invoice_detail' p.invoice.pk %}" class="text-decoration-none" style="font-size:.82rem;">
+                            {{ p.invoice.invoice_number }}
+                        </a>
+                    </td>
+                    <td class="text-end fw-bold text-success">{{ p.amount|floatformat:0 }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ p.get_payment_method_display }}</span></td>
+                    <td style="font-size:.82rem;">{{ p.reference_number|default:"—" }}</td>
+                    <td style="font-size:.82rem;">{{ p.payment_date|date:"M d, Y" }}</td>
+                    <td>
+                        <span class="badge {% if p.status == 'completed' %}bg-success{% elif p.status == 'refunded' %}bg-warning text-dark{% elif p.status == 'failed' %}bg-danger{% else %}bg-secondary{% endif %} badge-role">
+                            {{ p.get_status_display }}
+                        </span>
+                    </td>
+                    <td style="font-size:.82rem;">{{ p.processed_by.get_full_name|default:"—" }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="9" class="text-center text-muted py-5">
+                        <i class="bi bi-credit-card" style="font-size:2rem;"></i>
+                        <p class="mt-2 mb-0">No payments found.</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "includes/list_pagination_footer.html" %}
+</div>
+
+        </main>
+        <aside class="module-aside">
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-lightning-charge me-1"></i>Quick Actions</h2></div>
+                <div class="module-panel-body">
+                    <div class="quick-actions-grid">
+                        <button type="button" class="quick-action" style="background:#fff;border:1px solid #edf1f5;cursor:pointer;" onclick="window.print()"><i class="bi bi-printer"></i>Print List</button>
+                        
+                        <button type="button" class="quick-action" style="background:#fff;border:1px solid #edf1f5;cursor:pointer;" onclick="exportTableToCSV('export.csv')"><i class="bi bi-download"></i>Export List</button>
+                        
+                        <a class="quick-action" href="{% url 'finance:invoice_list' %}"><i class="bi bi-receipt"></i>Invoices</a>
+                        <a class="quick-action" href="{% url 'finance:transaction_list' %}"><i class="bi bi-arrow-left-right"></i>Transactions</a>
+                        <a class="quick-action" href="{% url 'finance:dashboard' %}"><i class="bi bi-speedometer2"></i>Finance Overview</a>
+                        <a class="quick-action" href="{% url 'finance:students' %}"><i class="bi bi-people"></i>Student Finance</a>
+                    </div>
+                </div>
+            </section>
+            {% if page_obj %}
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-bar-chart me-1"></i>Summary</h2></div>
+                <div class="module-panel-body">
+                    <div class="d-flex justify-content-between align-items-center py-1 border-bottom"><span class="text-muted">Total Records</span><strong>{{ page_obj.paginator.count }}</strong></div>
+                    <div class="d-flex justify-content-between align-items-center py-1"><span class="text-muted">Page</span><strong>{{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</strong></div>
+                </div>
+            </section>
+            {% endif %}
+                    {% if recent_items %}
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-clock-history me-1"></i>Recently Added</h2></div>
+                <div class="module-panel-body">
+                    {% for item in recent_items %}
+                    <div class="d-flex align-items-center gap-2 py-1 {% if not forloop.last %}border-bottom{% endif %}">
+                        <i class="bi bi-dot text-muted"></i>
+                        <span class="text-truncate" style="font-size:.68rem;">{{ item }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endif %}
+        </aside>
+    </div>
+</div>
+{% endblock %}

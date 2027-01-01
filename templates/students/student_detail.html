@@ -1,0 +1,1245 @@
+{% extends "base.html" %}
+{% block title %}{{ student.full_name }} — Student Profile{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* ── Profile header ─────────────────────────────────────── */
+  .profile-header {
+    background: #fff;
+    border: 1px solid #e7edf3;
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 0;
+    box-shadow: 0 3px 12px rgba(20,45,70,.035);
+  }
+  .profile-avatar {
+    width: 78px; height: 88px;
+    border-radius: 9px;
+    background: #1e3a5f;
+    color: #fff;
+    font-size: 1.35rem;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    object-fit: cover;
+  }
+  .student-detail-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(175px, 250px); align-items: start; gap: 12px; }
+  .student-detail-main { min-width: 0; }
+  .student-detail-aside { position: sticky; top: 12px; display: grid; gap: 10px; }
+  .student-side-card { overflow: hidden; border: 1px solid #e7edf3; border-radius: 9px; background: #fff; box-shadow: 0 3px 12px rgba(20,45,70,.035); }
+  .student-side-title { margin: 0; padding: 10px 12px; border-bottom: 1px solid #edf1f5; color: #2d4055; font-size: .75rem; font-weight: 700; }
+  .student-side-body { padding: 10px 12px; }
+  .student-side-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .student-side-action { display: flex; min-height: 54px; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1px solid #edf1f5; border-radius: 6px; color: #5f7084; font-size: .56rem; font-weight: 600; text-align: center; text-decoration: none; }
+  .student-side-action:hover { background: #f8fbff; color: #1e3a5f; }
+  .student-side-action i { color: #1e3a5f; font-size: .9rem; }
+  .student-side-row { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid #f0f3f6; font-size: .63rem; }
+  .student-side-row:last-child { border-bottom: 0; }
+  .student-side-row span { color: #8793a1; }
+  .student-side-row strong { color: #405269; text-align: right; }
+  .student-side-document { display: flex; align-items: center; justify-content: space-between; gap: 6px; overflow: hidden; padding: 5px 0; color: #4e6074; font-size: .62rem; text-decoration: none; }
+  .student-side-document span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .student-side-document i { color: #1e3a5f; }
+  .content-wrapper { padding-top: .45rem; }
+  .student-page-heading { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin: 0 0 8px; }
+  .student-page-heading h1 { margin: 0; color: #253b52; font-size: 1.1rem; font-weight: 750; }
+  .student-profile-breadcrumb { margin: 0 0 3px; color: #8793a1; font-size: .62rem; }
+  .student-profile-breadcrumb a { color: inherit; text-decoration: none; }
+  .profile-header-main { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px; }
+  .profile-identity-block { min-width: min(100%, 430px); flex: 1 1 430px; }
+  .profile-metadata-grid { display: grid; grid-template-columns: repeat(5, minmax(72px, 1fr)); gap: 8px 10px; margin-top: 10px; max-width: 670px; }
+  .profile-metadata-item { min-width: 0; }
+  .profile-metadata-label { display: flex; align-items: center; gap: 3px; margin-bottom: 1px; color: #8793a1; font-size: .52rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; white-space: nowrap; }
+  .profile-metadata-label i { color: #1e3a5f; font-size: .58rem; }
+  .profile-metadata-value { overflow: hidden; color: #405269; font-size: .66rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  .profile-header-side { display: flex; flex: 0 1 auto; flex-direction: column; align-items: flex-end; gap: 7px; margin-left: auto; }
+  .profile-header-actions { display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
+  .profile-header-actions .btn { padding: 4px 8px; font-size: .62rem; }
+  .profile-id-card { width: 262px; min-width: 262px; padding: 10px; border: 1px solid #e7edf3; border-radius: 8px; background: #f9fbfd; }
+  .profile-id-card-label { margin-bottom: 5px; color: #8995a3; font-size: .55rem; font-weight: 700; letter-spacing: .08em; }
+  .profile-id-card-content { display: flex; align-items: center; justify-content: space-between; gap: 9px; }
+  .profile-id-qr { width: 66px; height: 66px; padding: 3px; border: 1px solid #e1e7ee; border-radius: 4px; background: #fff; image-rendering: pixelated; }
+  .profile-barcode-box { min-width: 0; flex: 1; text-align: center; }
+  .profile-barcode-visual { height: 43px; margin-bottom: 4px; border: 1px solid #e1e7ee; border-radius: 3px; background-color: #fff; background-image: repeating-linear-gradient(90deg, #17253a 0 2px, transparent 2px 4px, #17253a 4px 8px, transparent 8px 10px, #17253a 10px 11px, transparent 11px 15px, #17253a 15px 18px, transparent 18px 20px); background-position: 6px 4px; background-repeat: repeat-x; background-size: 24px 35px; }
+  .profile-barcode-number { color: #334960; font-family: monospace; font-size: .67rem; font-weight: 700; letter-spacing: .08em; }
+  .profile-id-card-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; width: 262px; }
+  .profile-card-action { display: inline-flex; min-height: 27px; align-items: center; justify-content: center; gap: 3px; padding: 3px 4px; border: 1px solid #dbe4ec; border-radius: 5px; background: #fff; color: #4d6177; font-size: .56rem; font-weight: 650; text-decoration: none; white-space: nowrap; }
+  .profile-card-action:not(.disabled):hover { border-color: #1e3a5f; color: #1e3a5f; }
+  .profile-card-action.disabled { cursor: not-allowed; opacity: .48; }
+  .profile-status-strip { display: flex; flex-wrap: wrap; gap: 6px 13px; margin-top: 6px; max-width: 650px; }
+  .profile-status-item { display: inline-flex; max-width: 220px; align-items: center; gap: 4px; color: #405269; font-size: .66rem; font-weight: 620; line-height: 1.2; white-space: nowrap; }
+  .profile-status-item i { color: #1e3a5f; font-size: .68rem; }
+  .profile-status-item.status-active i { color: #2E7D32; }
+  .profile-status-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .profile-identity { min-width: 0; }
+  .profile-identity h4 { font-size: 1.1rem; }
+  .profile-tabs-shell { margin: 8px 0 0; padding: 0 2px; background: transparent; }
+  .profile-tabs { overflow-x: auto; flex-wrap: nowrap; margin: 0; padding: 0; background: transparent; white-space: nowrap; scrollbar-width: none; }
+  .profile-tabs::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  .performance-columns { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(205px, .85fr); gap: 12px; align-items: start; }
+  .performance-filter-bar { display: flex; align-items: end; justify-content: space-between; gap: 8px; margin-bottom: 8px; padding: 8px 10px; border: 1px solid #e7edf3; border-radius: 8px; background: #fff; box-shadow: 0 3px 12px rgba(20,45,70,.025); }
+  .performance-filter-form { display: flex; min-width: 0; flex: 1; flex-wrap: wrap; align-items: end; gap: 6px; }
+  .performance-filter-field { min-width: 118px; }
+  .performance-filter-field label { display: block; margin-bottom: 2px; color: #8793a1; font-size: .52rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .performance-filter-field select { width: 100%; height: 28px; padding: 3px 7px; border: 1px solid #dbe4ec; border-radius: 5px; background: #fff; color: #405269; font-size: .62rem; }
+  .performance-filter-actions { display: flex; align-items: center; gap: 5px; }
+  .performance-filter-actions .btn, .performance-print-action { padding: 4px 8px; font-size: .6rem; }
+  .performance-print-action { display: inline-flex; height: 28px; align-items: center; border: 1px solid #1e3a5f; border-radius: 5px; background: #1e3a5f; color: #fff; font-weight: 650; white-space: nowrap; }
+  .profile-empty-state { padding: 24px 12px; color: #8793a1; font-size: .61rem; text-align: center; }
+  .profile-empty-state i { display: block; margin-bottom: 6px; color: #b1bdc9; font-size: 1.15rem; }
+  .performance-panel { min-width: 0; overflow: hidden; border: 1px solid #e7edf3; border-radius: 8px; background: #fff; }
+  .performance-panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #edf1f5; }
+  .performance-panel-heading h5 { margin: 0; color: #2d4055; font-size: .75rem; font-weight: 700; }
+  .performance-panel-body { padding: 10px 12px; }
+  .performance-table { min-width: 465px; margin: 0; table-layout: fixed; }
+  .performance-table th { padding: 7px 6px; background: #f9fbfd; color: #8190a0; font-size: .56rem; text-transform: uppercase; white-space: nowrap; }
+  .performance-table td { overflow: hidden; padding: 7px 6px; border-color: #f0f3f6; color: #4d5e72; font-size: .61rem; text-overflow: ellipsis; white-space: nowrap; }
+  .performance-subject { color: #394d63; font-weight: 650; }
+  .performance-ring { display: grid; width: 112px; height: 112px; flex: 0 0 112px; place-items: center; border-radius: 50%; }
+  .performance-ring-inner { display: flex; width: 84px; height: 84px; flex-direction: column; align-items: center; justify-content: center; gap: 0; border-radius: 50%; background: #fff; line-height: 1; }
+  .performance-ring-inner strong { color: #2d4055; font-size: 1rem; line-height: 1; }
+  .performance-ring-inner span { margin-top: 1px; color: #8b97a4; font-size: .52rem; line-height: 1; }
+  .performance-overview { display: flex; align-items: center; gap: 10px; }
+  .performance-grade-list { display: grid; width: 100%; gap: 5px; }
+  .performance-band-row { display: grid; grid-template-columns: 8px minmax(0, 1fr) 20px; align-items: center; gap: 6px; color: #6d7d90; font-size: .56rem; }
+  .performance-band-strip { width: 7px; height: 7px; border-radius: 50%; background: var(--band-color, #1e3a5f); }
+  .performance-band-copy { display: flex; min-width: 0; align-items: baseline; justify-content: flex-start; gap: 3px; line-height: 1.15; }
+  .performance-band-copy strong { overflow: hidden; color: #4e6074; font-size: .58rem; text-overflow: ellipsis; white-space: nowrap; }
+  .performance-band-copy span { color: #96a1ae; font-size: .51rem; white-space: nowrap; }
+  .performance-band-count { align-self: center; color: #2d4055; font-weight: 700; text-align: right; }
+  .attendance-summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+  .profile-tab-content { padding: 10px 0 24px; }
+  .attendance-summary-item { padding: 8px 6px; border: 1px solid #edf1f5; border-radius: 6px; text-align: center; }
+  .attendance-summary-item strong { display: block; color: #2d4055; font-size: .82rem; }
+  .attendance-summary-item span { display: block; color: #8793a1; font-size: .56rem; }
+  .profile-id-badge {
+    background: #1e3a5f;
+    color: #fff;
+    font-size: .7rem;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 5px;
+    letter-spacing: .5px;
+  }
+  .profile-meta span { font-size: .84rem; color: #555; margin-right: 14px; }
+  .profile-meta span i { margin-right: 4px; }
+  /* ── Tabs ────────────────────────────────────────────────── */
+  .profile-tabs .nav-link {
+    color: #1e3a5f; font-size: .66rem; padding: 8px 12px;
+    border: none; border-bottom: 2px solid transparent;
+    border-radius: 0;
+  }
+  .profile-tabs .nav-link.active {
+    color: #1e3a5f; border-bottom-color: transparent;
+    box-shadow: inset 0 -1px 0 rgba(30,58,95,.32);
+    font-weight: 600; background: none;
+  }
+  .profile-tabs .nav-link i { margin-right: 4px; font-size: .64rem; }
+  /* ── Section cards ───────────────────────────────────────── */
+  .section-card {
+    background: #fff; border: 1px solid #e7edf3;
+    border-radius: 8px; padding: 10px 12px; margin-bottom: 12px;
+    color: #4d5e72; font-size: .61rem;
+  }
+  .section-card h6 { margin: 0; color: #2d4055; font-size: .75rem; font-weight: 700; letter-spacing: normal; text-transform: none; }
+  .section-card > h6 { padding-bottom: 8px; border-bottom: 1px solid #edf1f5; margin-bottom: 10px; }
+  .section-card > .d-flex:first-child { padding-bottom: 8px; border-bottom: 1px solid #edf1f5; margin-bottom: 10px !important; }
+  .section-card .row.g-3 { --bs-gutter-x: .65rem; --bs-gutter-y: .65rem; }
+  .section-card .table { margin-bottom: 0; color: #4d5e72; }
+  .section-card .table th { padding: 7px 6px !important; background: #f9fbfd; color: #8190a0; font-size: .56rem !important; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+  .section-card .table td { padding: 7px 6px !important; border-color: #f0f3f6; color: #4d5e72; font-size: .61rem !important; vertical-align: middle; }
+  .section-card .table tbody tr:last-child td { border-bottom: 0; }
+  .section-card .badge { padding: .32em .48em; font-size: .53rem; font-weight: 600; }
+  .section-card code { color: #4d5e72; font-size: .58rem; }
+  .section-card .btn-sm { padding: 4px 8px; font-size: .6rem; }
+  .section-card .border-top { margin-top: 10px !important; padding-top: 10px !important; }
+  .info-label { color: #8190a0; font-size: .56rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .info-value { color: #4d5e72; font-size: .68rem; font-weight: 600; }
+  .student-document-card { padding: 8px !important; border-color: #edf1f5 !important; }
+  .student-document-icon { color: #1e3a5f; font-size: 1.1rem; line-height: 1; }
+  .student-document-title { color: #4e6074; font-size: .65rem; }
+  .student-document-type { color: #8793a1; font-size: .56rem; }
+  .student-document-download { font-size: .58rem !important; }
+  .enrollment-groups { display: grid; }
+  .enrollment-group { overflow: visible; border: 0; border-bottom: 1px solid #e8eef4; border-radius: 0; background: transparent; }
+  .enrollment-group-row { display: flex; align-items: stretch; flex-wrap: wrap; }
+  .enrollment-group-row .enrollment-group-toggle { width: auto; flex: 1 1 180px; }
+  .enrollment-row-actions { display: flex; align-items: center; justify-content: flex-end; flex: 0 1 auto; flex-wrap: wrap; gap: 4px; padding: 6px 0 6px 8px; border-left: 0; background: transparent; }
+  .enrollment-row-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin-right: 3px; }
+  .enrollment-group-toggle { display: flex; width: 100%; align-items: center; flex-wrap: wrap; gap: 6px 8px; padding: 8px 10px 8px 0; border: 0; background: transparent; text-align: left; }
+  .enrollment-group-toggle:focus { box-shadow: none; outline: none; }
+  .enrollment-group-copy { min-width: 150px; flex: 1 1 auto; }
+  .enrollment-group-title { color: #394d63; font-size: .65rem; font-weight: 700; line-height: 1.25; }
+  .enrollment-group-meta { color: #96a1ae; font-size: .54rem; line-height: 1.25; }
+  .enrollment-group-count, .enrollment-group-credits { color: #6d7d90; font-size: .56rem; font-weight: 650; white-space: nowrap; }
+  .enrollment-group-status { flex-shrink: 0; }
+  .enrollment-group-chevron { color: #8793a1; font-size: .65rem; transition: transform .18s ease; }
+  .enrollment-chevron-toggle { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; background: transparent; }
+  .enrollment-chevron-toggle:hover { background: #eef3f8; }
+  .enrollment-chevron-toggle[aria-expanded="true"] .enrollment-group-chevron { transform: rotate(180deg); }
+  .enrollment-group-courses { padding: 2px 0 10px; border-top: 0; background: transparent; }
+  .enrollment-course-table { margin: 0; background: transparent; }
+  .enrollment-group-active { border-bottom-color: #dce6ef; box-shadow: none; }
+  .enrollment-group-progress { color: #8190a0; font-size: .54rem; white-space: nowrap; }
+  .enrollment-section-header { flex-wrap: wrap; gap: 8px; }
+  .enrollment-header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .enrollment-filter-form { display: flex; align-items: center; gap: 4px; margin: 0; }
+  .enrollment-filter-form label { color: #8793a1; font-size: .55rem; font-weight: 700; text-transform: uppercase; }
+  .enrollment-filter-form select { height: 26px; padding: 2px 22px 2px 7px; border: 1px solid #dbe4ec; border-radius: 5px; color: #405269; font-size: .58rem; }
+  .enrollment-group-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+  .enrollment-group-action { display: inline-flex; align-items: center; gap: 3px; padding: 3px 7px; border: 1px solid #dbe4ec; border-radius: 5px; background: #fff; color: #1e3a5f; font-size: .56rem; font-weight: 650; text-decoration: none; }
+  .enrollment-group-action:hover { border-color: #1e3a5f; color: #1e3a5f; }
+  .enrollment-result-detail { margin-left: 3px; color: #8793a1; font-size: .53rem; white-space: nowrap; }
+  .enrollment-add-course-form { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-top: 7px; padding-top: 7px; border-top: 1px solid #edf1f5; }
+  .enrollment-add-course-form label { color: #405269; font-size: .57rem; font-weight: 700; }
+  .enrollment-add-course-form select { max-width: 330px; height: 27px; padding: 2px 7px; border: 1px solid #dbe4ec; border-radius: 5px; color: #405269; font-size: .58rem; }
+  .enrollment-add-course-form .btn { padding: 3px 7px; font-size: .56rem; }
+  .enrollment-add-course-feedback { color: #8793a1; font-size: .54rem; }
+  .enrollment-empty-state span { display: block; }
+  .enrollment-empty-action { display: inline-flex; align-items: center; margin-top: 7px; padding: 4px 8px; border: 1px solid #1e3a5f; border-radius: 5px; background: #fff; color: #1e3a5f; font-size: .58rem; font-weight: 650; text-decoration: none; }
+  .enrollment-empty-action:hover { background: #1e3a5f; color: #fff; }
+  .transcript-header { flex-wrap: wrap; gap: 8px; }
+  .transcript-header-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+  .transcript-filter-notice { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border: 1px solid #dbe4ec; border-radius: 999px; color: #5f7084; font-size: .55rem; font-weight: 650; }
+  .transcript-filter-notice a { color: #1e3a5f; font-weight: 800; text-decoration: none; }
+  .transcript-gpa-badge { padding: 4px 7px; font-size: .56rem; font-weight: 650; }
+  /* ── Stat chips ──────────────────────────────────────────── */
+  .stat-chip {
+    padding: 8px 6px; border: 1px solid #edf1f5; border-radius: 6px; background: #f8fafc; text-align: center;
+  }
+  .stat-chip .chip-val { color: #2d4055; font-size: .82rem; font-weight: 700; line-height: 1.2; }
+  .stat-chip .chip-lbl { margin-top: 1px; color: #8793a1; font-size: .56rem; }
+  /* ── Grad badge ──────────────────────────────────────────── */
+  .grad-eligible { background: #d1fae5; color: #065f46; }
+  .grad-not-eligible { background: #fee2e2; color: #991b1b; }
+  @media (max-width: 991.98px) { .performance-columns { grid-template-columns: 1fr; } .profile-metadata-grid { grid-template-columns: repeat(3, minmax(80px, 1fr)); } }
+  @media (max-width: 767.98px) { .student-detail-layout { grid-template-columns: 1fr; } .student-detail-aside { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); } .profile-header-side { align-items: flex-start; margin-left: 0; } }
+  @media (max-width: 575.98px) { .student-detail-aside { grid-template-columns: 1fr; } .student-page-heading { align-items: flex-start; flex-direction: column; } .profile-header { padding: 12px 12px 0; } .profile-id-card, .profile-id-card-actions { min-width: 0; width: 100%; } .profile-header-main { align-items: stretch !important; } .profile-metadata-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .attendance-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .performance-filter-bar { align-items: stretch; flex-direction: column; } .performance-filter-field { flex: 1 1 100%; } .performance-print-action { justify-content: center; } }
+  @media print { .student-detail-aside, .profile-tabs, .profile-header-actions, .profile-id-card-actions, .performance-filter-bar, .navbar, .sidebar, .modal-overlay { display: none !important; } .student-detail-layout { display: block; } }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{# ── Profile header ─────────────────────────────────────────── #}
+<div class="student-page-heading">
+  <div>
+    <div class="student-profile-breadcrumb"><a href="{% url 'accounts:dashboard' %}">Dashboard</a> <span class="mx-1">&gt;</span> <a href="{% url 'students:student_list' %}">Students</a> <span class="mx-1">&gt;</span> <span>Student Profile</span></div>
+    <h1>Student Profile</h1>
+  </div>
+</div>
+<div class="student-detail-layout">
+<main class="student-detail-main">
+<div class="profile-header">
+  <div class="profile-header-main">
+
+    {# Left: portrait, identity badges, and null-safe metadata #}
+    <div class="profile-identity-block">
+      <div class="d-flex gap-3 align-items-center profile-identity">
+        {% if student.user.profile_picture %}
+        <img class="profile-avatar" src="{{ student.user.profile_picture.url }}" alt="{{ student.full_name }}">
+        {% else %}
+        <div class="profile-avatar" aria-hidden="true">
+          {{ student.user.first_name.0|default:"S" }}{{ student.user.last_name.0|default:"T" }}
+        </div>
+        {% endif %}
+        <div>
+          <h4 class="mb-1 fw-bold text-uppercase">{{ student.full_name|default:"Unnamed Student" }}</h4>
+          <div class="profile-status-strip" aria-label="Student status and contact summary">
+            <span class="profile-status-item status-active"><i class="bi bi-person-check"></i><span>{{ student.get_status_display }}</span></span>
+            <span class="profile-status-item"><i class="bi bi-mortarboard"></i><span>CGPA: {{ cgpa }}</span></span>
+            <span class="profile-status-item" title="{{ student.user.email|default:'Not provided' }}"><i class="bi bi-envelope"></i><span>{{ student.user.email|default:"—" }}</span></span>
+            <span class="profile-status-item" title="{{ student.user.phone_number|default:'Not provided' }}"><i class="bi bi-telephone"></i><span>{{ student.user.phone_number|default:"—" }}</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="profile-metadata-grid" aria-label="Student metadata">
+        <div class="profile-metadata-item">
+          <div class="profile-metadata-label"><i class="bi bi-hash"></i>Admission No</div>
+          <div class="profile-metadata-value">{{ student.student_id|default:"—" }}</div>
+        </div>
+        <div class="profile-metadata-item">
+          <div class="profile-metadata-label"><i class="bi bi-person-badge"></i>Student ID</div>
+          <div class="profile-metadata-value">{{ student.student_id|default:"—" }}</div>
+        </div>
+        <div class="profile-metadata-item">
+          <div class="profile-metadata-label"><i class="bi bi-mortarboard"></i>Programme</div>
+          <div class="profile-metadata-value">{% if student.programme %}{{ student.programme.code|default:student.programme.name }}{% else %}—{% endif %}</div>
+        </div>
+        <div class="profile-metadata-item">
+          <div class="profile-metadata-label"><i class="bi bi-building"></i>Current Year</div>
+          <div class="profile-metadata-value">{{ student.current_year.name|default:"—" }}</div>
+        </div>
+        <div class="profile-metadata-item">
+          <div class="profile-metadata-label"><i class="bi bi-calendar2-plus"></i>Intake</div>
+          <div class="profile-metadata-value">{{ student.intake.name|default:"—" }}</div>
+        </div>
+        <div class="profile-metadata-item">
+          <div class="profile-metadata-label"><i class="bi bi-hourglass-split"></i>Age</div>
+          <div class="profile-metadata-value">{% if student_age %}{{ student_age }} yrs{% else %}—{% endif %}</div>
+        </div>
+        <div class="profile-metadata-item">
+          <div class="profile-metadata-label"><i class="bi bi-person"></i>Gender</div>
+          <div class="profile-metadata-value">{{ student.user.get_gender_display|default:"—" }}</div>
+        </div>
+        <div class="profile-metadata-item">
+          <div class="profile-metadata-label"><i class="bi bi-calendar3"></i>Date of Birth</div>
+          <div class="profile-metadata-value">{% if student.user.date_of_birth %}{{ student.user.date_of_birth|date:"M d, Y" }}{% else %}—{% endif %}</div>
+        </div>
+        <div class="profile-metadata-item">
+          <div class="profile-metadata-label"><i class="bi bi-droplet"></i>Blood Group</div>
+          <div class="profile-metadata-value">{{ student.blood_group|default:"—" }}</div>
+        </div>
+        <div class="profile-metadata-item">
+          <div class="profile-metadata-label"><i class="bi bi-flag"></i>Nationality</div>
+          <div class="profile-metadata-value">{{ student.nationality|default:"—" }}</div>
+        </div>
+      </div>
+    </div>
+
+    {# Right: compact actions, QR/barcode ID card, and contact actions #}
+    <div class="profile-header-side">
+      <div class="profile-header-actions">
+        <a href="{% url 'students:student_list' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Back to Students</a>
+        {% if request.user.role == 'admin' or request.user.role == 'registrar' or request.user.is_superuser %}
+        <button type="button" class="btn btn-primary" onclick="openEditModal({{ student.pk }})"><i class="bi bi-pencil-square me-1"></i>Edit Student</button>
+        {% endif %}
+        <div class="dropdown">
+          <button class="btn btn-outline-secondary" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More student actions">
+            <i class="bi bi-three-dots-vertical"></i>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="?tab=results"><i class="bi bi-bar-chart-line me-2"></i>Results</a></li>
+            <li><a class="dropdown-item" href="?tab=documents"><i class="bi bi-folder me-2"></i>Documents</a></li>
+            <li><button class="dropdown-item" type="button" onclick="window.print()"><i class="bi bi-printer me-2"></i>Print Profile</button></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="profile-id-card" aria-label="Student identification card">
+        <div class="profile-id-card-label">STUDENT IDENTIFICATION</div>
+        <div class="profile-id-card-content">
+          <img class="profile-id-qr" src="data:image/png;base64,{{ student_qr_code }}" alt="QR code for student {{ student.student_id }}">
+          <div class="profile-barcode-box">
+            <div class="profile-barcode-visual" role="img" aria-label="Barcode for student {{ student.student_id }}"></div>
+            <div class="profile-barcode-number">{{ student.student_id|default:"—" }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="profile-id-card-actions">
+        <a class="profile-card-action" href="{% url 'students:student_id_card' student.pk %}" target="_blank" rel="noopener"><i class="bi bi-printer"></i>Print ID Card</a>
+        {% if whatsapp_link %}
+        <a class="profile-card-action" href="{{ whatsapp_link }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i>WhatsApp</a>
+        {% else %}
+        <span class="profile-card-action disabled" aria-disabled="true"><i class="bi bi-whatsapp"></i>WhatsApp</span>
+        {% endif %}
+        {% if student.user.email %}
+        <a class="profile-card-action" href="mailto:{{ student.user.email }}"><i class="bi bi-envelope"></i>Email</a>
+        {% else %}
+        <span class="profile-card-action disabled" aria-disabled="true"><i class="bi bi-envelope"></i>Email</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+  {# ── Tab nav ──────────────────────────────────────────────── #}
+  <div class="profile-tabs-shell">
+  <ul class="nav profile-tabs" id="profileTabs">
+    <li class="nav-item"><a class="nav-link {% if active_tab == 'overview' %}active{% endif %}" href="?tab=overview"><i class="bi bi-grid"></i>Overview</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_tab == 'personal' %}active{% endif %}" href="?tab=personal"><i class="bi bi-person-vcard"></i>Personal Details</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_tab == 'enrollments' %}active{% endif %}" href="?tab=enrollments"><i class="bi bi-journal-check"></i>Enrollments</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_tab == 'results' %}active{% endif %}" href="?tab=results"><i class="bi bi-bar-chart-line"></i>Results</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_tab == 'finance' %}active{% endif %}" href="?tab=finance"><i class="bi bi-credit-card"></i>Fees</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_tab == 'attendance' %}active{% endif %}" href="?tab=attendance"><i class="bi bi-calendar-check"></i>Attendance</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_tab == 'medical' %}active{% endif %}" href="?tab=medical"><i class="bi bi-heart-pulse"></i>Medical</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_tab == 'library' %}active{% endif %}" href="?tab=library"><i class="bi bi-book-half"></i>Library</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_tab == 'hostel' %}active{% endif %}" href="?tab=hostel"><i class="bi bi-building"></i>Hostel</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_tab == 'documents' %}active{% endif %}" href="?tab=documents"><i class="bi bi-folder"></i>Documents</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_tab == 'discipline' %}active{% endif %}" href="?tab=discipline"><i class="bi bi-shield-exclamation"></i>Discipline</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_tab == 'activities' %}active{% endif %}" href="?tab=activities"><i class="bi bi-trophy"></i>Activities</a></li>
+  </ul>
+  </div>
+
+{# ── Tab content ────────────────────────────────────────────── #}
+<div class="profile-tab-content">
+
+{# ══ OVERVIEW ════════════════════════════════════════════════ #}
+{% if active_tab == 'overview' %}
+<div class="performance-filter-bar" aria-label="Academic performance filters and actions">
+  <form method="get" class="performance-filter-form">
+    <input type="hidden" name="tab" value="overview">
+    <div class="performance-filter-field">
+      <label for="performance-semester-filter">Semester</label>
+      <select id="performance-semester-filter" name="semester">
+        <option value="">All semesters</option>
+        {% for option in semester_options %}<option value="{{ option.id }}" {% if option.id == performance_semester_filter %}selected{% endif %}>{{ option.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="performance-filter-field">
+      <label for="performance-course-filter">Course</label>
+      <select id="performance-course-filter" name="course">
+        <option value="">All courses</option>
+        {% for option in course_options %}<option value="{{ option.id }}" {% if option.id == performance_course_filter %}selected{% endif %}>{{ option.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="performance-filter-field">
+      <label for="performance-grade-filter">Grade</label>
+      <select id="performance-grade-filter" name="grade">
+        <option value="">All grades</option>
+        {% for option in grade_options %}<option value="{{ option }}" {% if option == performance_grade_filter %}selected{% endif %}>{{ option }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="performance-filter-actions">
+      <button type="submit" class="btn btn-primary"><i class="bi bi-funnel me-1"></i>Filter</button>
+      <a href="?tab=overview" class="btn btn-outline-secondary">Reset</a>
+    </div>
+  </form>
+  <button type="button" class="performance-print-action" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print Report</button>
+</div>
+<div class="performance-columns mb-3">
+  <section class="performance-panel">
+    <div class="performance-panel-heading">
+      <div>
+        <h5><i class="bi bi-journal-check me-1"></i>Academic Performance</h5>
+        <span class="text-muted" style="font-size:.57rem;">Published results · {{ performance_result_count }} matching records</span>
+      </div>
+      <a href="?tab=results" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-earmark-text me-1"></i>Transcript</a>
+    </div>
+    <div class="table-responsive">
+      <table class="table performance-table">
+        <thead><tr><th style="width:32%;">Subject</th><th>CA</th><th>Exam</th><th>Total</th><th>Grade</th><th>Remark</th></tr></thead>
+        <tbody>
+          {% for result in performance_results %}
+          <tr>
+            <td><span class="performance-subject d-block">{{ result.course_allocation.course.title }}</span><span class="text-muted">{{ result.course_allocation.course.code }}</span></td>
+            <td>{{ result.ca_score|floatformat:1 }}</td>
+            <td>{{ result.exam_score|floatformat:1 }}</td>
+            <td class="fw-semibold">{{ result.total_score|floatformat:1 }}</td>
+            <td><span class="badge bg-light text-dark border">{{ result.grade|default:"—" }}</span></td>
+            <td>{% if result.grade_point >= 1 %}<span class="text-success">Pass</span>{% else %}<span class="text-muted">Review</span>{% endif %}</td>
+          </tr>
+          {% empty %}<tr><td colspan="6" class="text-center text-muted py-4">No published academic results yet.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="d-grid gap-2">
+    <section class="performance-panel">
+      <div class="performance-panel-heading"><h5><i class="bi bi-pie-chart me-1"></i>Performance Overview</h5><span class="text-muted" style="font-size:.57rem;">Average</span></div>
+      <div class="performance-panel-body">
+        <div class="performance-overview">
+          <div class="performance-ring" style="background:conic-gradient(#1e3a5f {{ performance_average|floatformat:0 }}%, #e8edf2 0);">
+            <div class="performance-ring-inner"><strong>{{ performance_average|floatformat:1 }}%</strong><span>Average</span></div>
+          </div>
+          <div class="performance-grade-list" aria-label="Score band distribution">
+            {% for band in score_band_distribution %}
+            <div class="performance-band-row" style="--band-color: {{ band.color }};">
+              <span class="performance-band-strip" aria-hidden="true"></span>
+              <div class="performance-band-copy"><strong>{{ band.label }}</strong><span>{{ band.range_label }}</span></div>
+              <span class="performance-band-count">{{ band.count }}</span>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="performance-panel">
+      <div class="performance-panel-heading"><h5><i class="bi bi-calendar-check me-1"></i>Attendance Summary</h5></div>
+      <div class="performance-panel-body attendance-summary-grid">
+        <div class="attendance-summary-item"><strong>{{ attendance_summary.rate }}%</strong><span>Attendance Rate</span></div>
+        <div class="attendance-summary-item"><strong>{{ attendance_summary.present }}</strong><span>Present</span></div>
+        <div class="attendance-summary-item"><strong>{{ attendance_summary.absent }}</strong><span>Absent</span></div>
+        <div class="attendance-summary-item"><strong>{{ attendance_summary.late }}</strong><span>Late</span></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+
+{# ══ PERSONAL DETAILS ═════════════════════════════════════════ #}
+{% elif active_tab == 'personal' %}
+<div class="section-card">
+  <h6>Personal Details</h6>
+  <div class="row g-3">
+    <div class="col-sm-6"><div class="info-label">Full Name</div><div class="info-value">{{ student.full_name|default:"—" }}</div></div>
+    <div class="col-sm-6"><div class="info-label">Student ID</div><div class="info-value">{{ student.student_id|default:"—" }}</div></div>
+    <div class="col-sm-6"><div class="info-label">Date of Birth</div><div class="info-value">{% if student.user.date_of_birth %}{{ student.user.date_of_birth|date:"M d, Y" }}{% else %}—{% endif %}</div></div>
+    <div class="col-sm-6"><div class="info-label">Gender</div><div class="info-value">{{ student.user.get_gender_display|default:"—" }}</div></div>
+    <div class="col-sm-6"><div class="info-label">Email</div><div class="info-value">{{ student.user.email|default:"—" }}</div></div>
+    <div class="col-sm-6"><div class="info-label">Phone</div><div class="info-value">{{ student.user.phone_number|default:"—" }}</div></div>
+    <div class="col-sm-12"><div class="info-label">Address</div><div class="info-value">{{ student.user.address|default:"—" }}</div></div>
+    <div class="col-sm-4"><div class="info-label">Nationality</div><div class="info-value">{{ student.nationality|default:"—" }}</div></div>
+    <div class="col-sm-4"><div class="info-label">State of Origin</div><div class="info-value">{{ student.state_of_origin|default:"—" }}</div></div>
+    <div class="col-sm-4"><div class="info-label">LGA</div><div class="info-value">{{ student.lga|default:"—" }}</div></div>
+  </div>
+  <div class="border-top mt-3 pt-3">
+    <div class="profile-metadata-label mb-2"><i class="bi bi-people"></i>Parents/Guardians</div>
+    {% if student.guardian_name or student.guardian_phone or student.guardian_email %}
+    <div class="row g-3">
+      <div class="col-sm-6"><div class="info-label">Name</div><div class="info-value">{{ student.guardian_name|default:"—" }}</div></div>
+      <div class="col-sm-6"><div class="info-label">Relationship</div><div class="info-value">{{ student.guardian_relationship|default:"—" }}</div></div>
+      <div class="col-sm-6"><div class="info-label">Phone</div><div class="info-value">{{ student.guardian_phone|default:"—" }}</div></div>
+      <div class="col-sm-6"><div class="info-label">Email</div><div class="info-value">{{ student.guardian_email|default:"—" }}</div></div>
+    </div>
+    {% else %}
+    <div class="profile-empty-state"><i class="bi bi-people"></i>No parent or guardian details have been recorded for this student.</div>
+    {% endif %}
+  </div>
+</div>
+
+{# ══ MEDICAL ══════════════════════════════════════════════════ #}
+{% elif active_tab == 'medical' %}
+<div class="section-card">
+  <h6>Medical Information</h6>
+  <div class="row g-3">
+    <div class="col-sm-4"><div class="info-label">Blood Group</div><div class="info-value">{{ student.blood_group|default:"—" }}</div></div>
+    <div class="col-sm-8"><div class="info-label">Medical Conditions</div><div class="info-value">{{ student.medical_conditions|default:"—" }}</div></div>
+  </div>
+  {% if not student.blood_group and not student.medical_conditions %}
+  <div class="profile-empty-state"><i class="bi bi-heart-pulse"></i>No medical information has been recorded for this student.</div>
+  {% endif %}
+</div>
+
+{# ══ ENROLLMENTS ══════════════════════════════════════════════ #}
+{% elif active_tab == 'enrollments' %}
+<div class="section-card">
+  <div class="d-flex justify-content-between align-items-center mb-3 enrollment-section-header">
+    <h6 class="mb-0">Course Enrollments</h6>
+    <div class="enrollment-header-actions">
+      <form method="get" class="enrollment-filter-form" aria-label="Filter enrollments">
+        <input type="hidden" name="tab" value="enrollments">
+        <label for="enrollment-status-filter">Show</label>
+        <select id="enrollment-status-filter" name="enrollment_status" onchange="this.form.submit()">
+          <option value="all" {% if enrollment_status_filter == 'all' %}selected{% endif %}>All enrollments</option>
+          {% for status_value, status_label in enrollment_status_choices %}
+          <option value="{{ status_value }}" {% if enrollment_status_filter == status_value %}selected{% endif %}>{{ status_label }}</option>
+          {% endfor %}
+        </select>
+      </form>
+      {% if request.user.role == 'admin' or request.user.role == 'registrar' or request.user.is_superuser %}
+      <button type="button" class="btn btn-sm btn-primary" onclick="openEnrollModal({{ student.pk }})">
+        <i class="bi bi-journal-bookmark me-1"></i> Enroll Semester Courses
+      </button>
+      {% endif %}
+    </div>
+  </div>
+  {% if enrollment_groups %}
+  <div class="enrollment-groups">
+    {% for group in enrollment_groups %}
+    <article class="enrollment-group {% if group.is_active %}enrollment-group-active{% endif %}">
+      <div class="enrollment-group-row">
+      <button type="button" class="enrollment-group-toggle" data-bs-toggle="collapse" data-bs-target="#{{ group.dom_id }}" aria-expanded="{% if group.expanded %}true{% else %}false{% endif %}" aria-controls="{{ group.dom_id }}">
+        <span class="enrollment-group-copy">
+          <span class="enrollment-group-title d-block">{{ group.year_label }} · {{ group.semester_label }}</span>
+          <span class="enrollment-group-meta d-block">{{ group.session_name }}</span>
+        </span>
+      </button>
+      <div class="enrollment-row-actions">
+        <div class="enrollment-row-summary">
+          <span class="enrollment-group-count">{{ group.course_count }} Course{{ group.course_count|pluralize }}</span>
+          <span class="enrollment-group-credits">{{ group.total_credits }} Credit{{ group.total_credits|pluralize }}</span>
+          <span class="enrollment-group-progress">{{ group.passed_count }} Passed · {{ group.retake_count }} Retake{{ group.retake_count|pluralize }}</span>
+          <span class="badge {% if group.is_active %}bg-success{% else %}bg-secondary{% endif %} enrollment-group-status">{{ group.status_label }}</span>
+        </div>
+        {% if request.user.role == 'admin' or request.user.role == 'registrar' or request.user.is_superuser %}
+          {% if group.available_courses %}
+          <button type="button" class="enrollment-group-action" onclick="openEnrollmentGroupAndFocus('{{ group.dom_id }}')"><i class="bi bi-plus-circle"></i>Add Course</button>
+          {% endif %}
+        {% endif %}
+        <a class="enrollment-group-action" href="?tab=results&result_semester={{ group.semester_id }}"><i class="bi bi-bar-chart-line"></i>View Results</a>
+        <button type="button" class="enrollment-group-action" data-student-name="{{ student.full_name }}" data-student-id="{{ student.student_id }}" onclick="printEnrollmentGroup(this, '{{ group.dom_id }}')"><i class="bi bi-printer"></i>Print Enrollment</button>
+        <button type="button" class="enrollment-chevron-toggle" data-bs-toggle="collapse" data-bs-target="#{{ group.dom_id }}" aria-expanded="{% if group.expanded %}true{% else %}false{% endif %}" aria-controls="{{ group.dom_id }}" aria-label="Toggle courses for {{ group.year_label }} {{ group.semester_label }}">
+          <i class="bi bi-chevron-down enrollment-group-chevron" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+      <div id="{{ group.dom_id }}" class="collapse enrollment-group-courses {% if group.expanded %}show{% endif %}">
+        <div class="table-responsive enrollment-print-area">
+          <table class="table enrollment-course-table">
+            <thead>
+              <tr><th>Code</th><th>Course Title</th><th class="text-center">Credits</th><th>Result</th><th>Retake</th><th>Status</th><th>Enrolled</th></tr>
+            </thead>
+            <tbody>
+              {% for enrollment in group.courses %}
+              <tr>
+                <td><span class="badge bg-light text-dark border">{{ enrollment.course.code }}</span></td>
+                <td>{{ enrollment.course.title }}</td>
+                <td class="text-center">{{ enrollment.course.credit_units }}</td>
+                <td>
+                  <span class="badge {{ enrollment.result_status_class }}">{{ enrollment.result_status_label }}</span>
+                  {% if enrollment.result_grade %}<span class="enrollment-result-detail">{{ enrollment.result_grade }} · {{ enrollment.result_score|floatformat:0 }}%</span>{% endif %}
+                </td>
+                <td>{% if enrollment.is_retake %}<span class="badge bg-warning text-dark">Retake</span>{% else %}—{% endif %}</td>
+                <td>{% if enrollment.is_active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-secondary">Completed</span>{% endif %}</td>
+                <td>{{ enrollment.enrollment_date|date:"M d, Y" }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% if request.user.role == 'admin' or request.user.role == 'registrar' or request.user.is_superuser %}
+          {% if group.available_courses %}
+          <form method="post" action="{% url 'students:student_enroll_semester' student.pk %}" class="enrollment-add-course-form" onsubmit="return submitEnrollmentAddCourse(event)">
+            {% csrf_token %}
+            <input type="hidden" name="academic_session" value="{{ group.session_id }}">
+            <input type="hidden" name="year_of_study" value="{{ group.year_id }}">
+            <input type="hidden" name="semester_number" value="{{ group.semester_id }}">
+            <label for="add-course-{{ group.dom_id }}">Add Course</label>
+            <select id="add-course-{{ group.dom_id }}" name="course_ids" required>
+              <option value="">Select a course</option>
+              {% for course in group.available_courses %}
+              <option value="{{ course.pk }}">{{ course.code }} — {{ course.title }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-sm btn-outline-primary"><i class="bi bi-plus-circle me-1"></i>Add</button>
+            <span class="enrollment-add-course-feedback" aria-live="polite"></span>
+          </form>
+          {% endif %}
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="profile-empty-state enrollment-empty-state">
+    <i class="bi bi-journal-bookmark"></i>
+    {% if enrollment_status_filter != 'all' %}
+      <span>No enrollments match the selected status.</span>
+      <a href="?tab=enrollments" class="enrollment-empty-action">Clear filter</a>
+    {% else %}
+      <span>No course enrollments found.</span>
+      {% if request.user.role == 'admin' or request.user.role == 'registrar' or request.user.is_superuser %}
+      <button type="button" class="enrollment-empty-action" onclick="openEnrollModal({{ student.pk }})"><i class="bi bi-journal-plus me-1"></i>Enroll Semester Courses</button>
+      {% endif %}
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+{# ══ RESULTS ══════════════════════════════════════════════════ #}
+{% elif active_tab == 'results' %}
+<div class="section-card mb-3">
+  <div class="d-flex justify-content-between align-items-center mb-3 transcript-header">
+    <h6 class="mb-0">Academic Transcript</h6>
+    <div class="transcript-header-meta">
+      {% if result_semester_filter %}
+      <span class="transcript-filter-notice">Filtered: {{ result_semester_label|default:"selected semester" }} <a href="?tab=results" aria-label="Clear semester filter">×</a></span>
+      {% endif %}
+      <span class="badge bg-primary transcript-gpa-badge">Cumulative GPA: {{ cgpa }}</span>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Course</th><th>Title</th><th>Session/Semester</th>
+          <th class="text-center">CA</th><th class="text-center">Exam</th>
+          <th class="text-center">Total</th><th class="text-center">Grade</th>
+          <th class="text-center">GP</th><th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in results %}
+        <tr>
+          <td><span class="badge bg-light text-dark border">{{ r.course_allocation.course.code }}</span></td>
+          <td>{{ r.course_allocation.course.title }}</td>
+          <td style="font-size:.82rem;">{{ r.course_allocation.semester }}</td>
+          <td class="text-center">{{ r.ca_score }}</td>
+          <td class="text-center">{{ r.exam_score }}</td>
+          <td class="text-center fw-bold">{{ r.total_score }}</td>
+          <td class="text-center">
+            <span class="badge {% if r.grade_point >= 4 %}bg-success{% elif r.grade_point >= 3 %}bg-primary{% elif r.grade_point >= 2 %}bg-warning text-dark{% elif r.grade_point >= 1 %}bg-secondary{% else %}bg-danger{% endif %}">
+              {{ r.grade }}
+            </span>
+          </td>
+          <td class="text-center fw-bold">{{ r.grade_point }}</td>
+          <td>
+            {% if r.is_published %}
+            <span class="badge bg-success badge-role">Published</span>
+            {% else %}
+            <span class="badge bg-secondary badge-role">{{ r.get_approval_status_display }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="9" class="text-muted text-center py-4">{% if result_semester_filter %}No results are available for this semester.{% else %}No results published yet.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{# ══ FINANCE ══════════════════════════════════════════════════ #}
+{% elif active_tab == 'finance' %}
+<div class="row g-3 mb-4">
+  <div class="col-sm-4">
+    <div class="stat-chip">
+      <div class="chip-val">{{ total_billed|floatformat:0 }}</div>
+      <div class="chip-lbl">Total Billed (UGX)</div>
+    </div>
+  </div>
+  <div class="col-sm-4">
+    <div class="stat-chip">
+      <div class="chip-val text-success">{{ total_paid|floatformat:0 }}</div>
+      <div class="chip-lbl">Total Paid (UGX)</div>
+    </div>
+  </div>
+  <div class="col-sm-4">
+    <div class="stat-chip">
+      <div class="chip-val {% if total_balance > 0 %}text-danger{% else %}text-success{% endif %}">{{ total_balance|floatformat:0 }}</div>
+      <div class="chip-lbl">Balance (UGX)</div>
+    </div>
+  </div>
+</div>
+
+<div class="section-card mb-4">
+  <h6>Invoices</h6>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead class="table-light">
+        <tr><th>Invoice #</th><th>Session</th><th>Semester</th><th>Amount</th><th>Paid</th><th>Balance</th><th>Due</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for inv in invoices %}
+        <tr>
+          <td><code>{{ inv.invoice_number }}</code></td>
+          <td>{{ inv.session.name }}</td>
+          <td>{{ inv.semester|default:"—" }}</td>
+          <td>{{ inv.total_amount|floatformat:0 }}</td>
+          <td class="text-success">{{ inv.amount_paid|floatformat:0 }}</td>
+          <td class="{% if inv.balance > 0 %}text-danger fw-bold{% endif %}">{{ inv.balance|floatformat:0 }}</td>
+          <td style="font-size:.82rem;">{{ inv.due_date|date:"M d, Y"|default:"—" }}</td>
+          <td>
+            <span class="badge {% if inv.status == 'paid' %}bg-success{% elif inv.status == 'overdue' %}bg-danger{% elif inv.status == 'partial' %}bg-warning text-dark{% else %}bg-secondary{% endif %} badge-role">
+              {{ inv.get_status_display }}
+            </span>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="text-muted text-center py-4">No invoices found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="section-card">
+  <h6>Recent Payments</h6>
+  <div class="table-responsive">
+    <table class="table table-sm mb-0">
+      <thead class="table-light">
+        <tr><th>Date</th><th>Amount</th><th>Method</th><th>Reference</th></tr>
+      </thead>
+      <tbody>
+        {% for p in payments %}
+        <tr>
+          <td>{{ p.payment_date|date:"M d, Y" }}</td>
+          <td class="text-success fw-bold">{{ p.amount|floatformat:0 }}</td>
+          <td>{{ p.get_payment_method_display|default:p.payment_method }}</td>
+          <td><code>{{ p.reference_number|default:"—" }}</code></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="text-muted text-center py-3">No payments recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{# ══ ATTENDANCE ═══════════════════════════════════════════════ #}
+{% elif active_tab == 'attendance' %}
+<div class="section-card">
+  <h6>Attendance Records (last 50)</h6>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead class="table-light">
+        <tr><th>Date</th><th>Course</th><th>Status</th><th>Remarks</th></tr>
+      </thead>
+      <tbody>
+        {% for a in attendance %}
+        <tr>
+          <td>{{ a.date|date:"M d, Y" }}</td>
+          <td><span class="badge bg-light text-dark border">{{ a.course_allocation.course.code }}</span> {{ a.course_allocation.course.title }}</td>
+          <td>
+            {% if a.is_present %}
+            <span class="badge bg-success badge-role"><i class="bi bi-check-circle me-1"></i>Present</span>
+            {% else %}
+            <span class="badge bg-danger badge-role"><i class="bi bi-x-circle me-1"></i>Absent</span>
+            {% endif %}
+          </td>
+          <td class="text-muted" style="font-size:.82rem;">{{ a.remarks|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="text-muted text-center py-4">No attendance records found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{# ══ LIBRARY ══════════════════════════════════════════════════ #}
+{% elif active_tab == 'library' %}
+<div class="section-card">
+  <h6>Library Borrowing Records</h6>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead class="table-light"><tr><th>Book</th><th>Borrowed</th><th>Due</th><th>Returned</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for borrowing in borrowing_records %}
+        <tr>
+          <td><span class="fw-semibold">{{ borrowing.book.title }}</span><span class="text-muted d-block" style="font-size:.72rem;">{{ borrowing.book.author }}</span></td>
+          <td>{{ borrowing.borrow_date|date:"M d, Y" }}</td>
+          <td>{{ borrowing.due_date|date:"M d, Y" }}</td>
+          <td>{% if borrowing.return_date %}{{ borrowing.return_date|date:"M d, Y" }}{% else %}—{% endif %}</td>
+          <td><span class="badge {% if borrowing.status == 'returned' %}bg-success{% elif borrowing.status == 'overdue' or borrowing.status == 'lost' %}bg-danger{% else %}bg-primary{% endif %} badge-role">{{ borrowing.get_status_display }}</span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5"><div class="profile-empty-state"><i class="bi bi-book"></i>No library borrowing records are available for this student.</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{# ══ HOSTEL ═══════════════════════════════════════════════════ #}
+{% elif active_tab == 'hostel' %}
+<div class="section-card">
+  <h6>Hostel Room Allocations</h6>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead class="table-light"><tr><th>Hostel</th><th>Room</th><th>Session</th><th>Allocated</th><th>Check-in</th><th>Check-out</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for allocation in room_allocations %}
+        <tr>
+          <td>{{ allocation.room.hostel.name|default:"—" }}</td>
+          <td><span class="badge bg-light text-dark border">Room {{ allocation.room.room_number }}</span></td>
+          <td>{{ allocation.session.name|default:"—" }}</td>
+          <td>{{ allocation.allocation_date|date:"M d, Y" }}</td>
+          <td>{{ allocation.check_in_date|date:"M d, Y"|default:"—" }}</td>
+          <td>{{ allocation.check_out_date|date:"M d, Y"|default:"—" }}</td>
+          <td>{% if allocation.is_active %}<span class="badge bg-success badge-role">Active</span>{% else %}<span class="badge bg-secondary badge-role">Vacated</span>{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7"><div class="profile-empty-state"><i class="bi bi-building"></i>No hostel room allocations are available for this student.</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{# ══ DISCIPLINE ═══════════════════════════════════════════════ #}
+{% elif active_tab == 'discipline' %}
+<div class="section-card">
+  <h6>Discipline Records</h6>
+  <div class="profile-empty-state"><i class="bi bi-shield-check"></i>No discipline records are available for this student.</div>
+</div>
+
+{# ══ ACTIVITIES ═══════════════════════════════════════════════ #}
+{% elif active_tab == 'activities' %}
+<div class="section-card">
+  <h6>Student Activities</h6>
+  <div class="profile-empty-state"><i class="bi bi-trophy"></i>No activities, clubs, sports, or leadership records are available for this student.</div>
+</div>
+
+
+{# ══ DOCUMENTS ════════════════════════════════════════════════ #}
+{% elif active_tab == 'documents' %}
+<div class="section-card">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h6 class="mb-0">Documents</h6>
+    {% if request.user.role == 'admin' or request.user.role == 'registrar' or request.user.is_superuser %}
+    <a href="{% url 'admin:staff_document_add' %}" class="btn btn-sm btn-primary">
+      <i class="bi bi-upload me-1"></i>Upload Document
+    </a>
+    {% endif %}
+  </div>
+  {% if documents %}
+  <div class="row g-3">
+    {% for doc in documents %}
+    <div class="col-sm-6 col-lg-4">
+      <div class="student-document-card border rounded h-100 d-flex gap-2 align-items-start">
+        <div class="student-document-icon">
+          {% if doc.document_type == 'certificate' %}<i class="bi bi-award"></i>
+          {% elif doc.document_type == 'transcript' %}<i class="bi bi-file-earmark-text"></i>
+          {% elif doc.document_type == 'id_card' %}<i class="bi bi-person-badge"></i>
+          {% else %}<i class="bi bi-file-earmark"></i>{% endif %}
+        </div>
+        <div class="flex-grow-1">
+          <div class="student-document-title fw-bold">{{ doc.title }}</div>
+          <div class="student-document-type">{{ doc.get_document_type_display }}</div>
+          <div class="mt-1">
+            {% if doc.is_verified %}
+            <span class="badge bg-success badge-role"><i class="bi bi-patch-check me-1"></i>Verified</span>
+            {% else %}
+            <span class="badge bg-warning text-dark badge-role">Pending</span>
+            {% endif %}
+          </div>
+          <a href="{{ doc.file.url }}" target="_blank" class="student-document-download btn btn-xs btn-link p-0 mt-1">
+            <i class="bi bi-download me-1"></i>Download
+          </a>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="profile-empty-state"><i class="bi bi-folder2-open"></i>No documents uploaded yet.</div>
+  {% endif %}
+</div>
+{% endif %}
+
+</div>{# /profile-tab-content #}
+
+</main>
+<aside class="student-detail-aside">
+  <section class="student-side-card">
+    <h2 class="student-side-title"><i class="bi bi-lightning-charge me-1"></i>Quick Actions</h2>
+    <div class="student-side-body student-side-actions">
+      {% if request.user.role == 'admin' or request.user.role == 'registrar' or request.user.is_superuser %}
+      <button type="button" class="student-side-action" onclick="openEditModal({{ student.pk }})"><i class="bi bi-pencil-square"></i>Update Info</button>
+      <button type="button" class="student-side-action" onclick="openEnrollModal({{ student.pk }})"><i class="bi bi-journal-plus"></i>Enrollment</button>
+      {% endif %}
+      <a class="student-side-action" href="?tab=results"><i class="bi bi-file-earmark-text"></i>View Results</a>
+      <a class="student-side-action" href="?tab=finance"><i class="bi bi-receipt"></i>Fee Statement</a>
+      <a class="student-side-action" href="?tab=attendance"><i class="bi bi-calendar-check"></i>Attendance</a>
+      <a class="student-side-action" href="?tab=documents"><i class="bi bi-folder"></i>Documents</a>
+      <button type="button" class="student-side-action" onclick="window.print()"><i class="bi bi-printer"></i>Print Profile</button>
+    </div>
+  </section>
+
+  <section class="student-side-card">
+    <h2 class="student-side-title"><i class="bi bi-person-check me-1"></i>Student Status</h2>
+    <div class="student-side-body">
+      <div class="student-side-row"><span>Status</span><strong>{{ student.get_status_display }}</strong></div>
+      <div class="student-side-row"><span>Admission date</span><strong>{{ student.admission_date|date:"M d, Y" }}</strong></div>
+      <div class="student-side-row"><span>Programme</span><strong>{% if student.programme %}{{ student.programme.code }}{% else %}—{% endif %}</strong></div>
+      <div class="student-side-row"><span>Current year</span><strong>{{ student.current_year|default:"—" }}</strong></div>
+      <div class="student-side-row"><span>Intake</span><strong>{{ student.intake|default:"—" }}</strong></div>
+    </div>
+  </section>
+
+  <section class="student-side-card">
+    <h2 class="student-side-title d-flex justify-content-between align-items-center"><span><i class="bi bi-folder2 me-1"></i>Documents</span><a href="?tab=documents" class="small text-decoration-none">View all</a></h2>
+    <div class="student-side-body">
+      {% for doc in documents|slice:":4" %}
+      <a href="{{ doc.file.url }}" target="_blank" class="student-side-document"><span><i class="bi bi-file-earmark me-1"></i>{{ doc.title }}</span><i class="bi bi-download" aria-label="Download {{ doc.title }}"></i></a>
+      {% empty %}<span class="text-muted small">No documents uploaded.</span>{% endfor %}
+    </div>
+  </section>
+</aside>
+</div>
+
+{# ── Edit Modal ────────────────────────────────────────────── #}
+<div id="editModal" class="modal-overlay">
+    <div class="modal-content" style="max-width: 720px;">
+        <div class="modal-header">
+            <div class="modal-title-copy">
+                <h5 class="mb-0 text-white">Update Student Information</h5>
+                <div id="enrollModalStudentMeta" class="modal-student-context"></div>
+            </div>
+            <button type="button" class="btn-close btn-close-white" onclick="closeEditModal()"></button>
+        </div>
+        <div class="modal-body" id="editModalBody">
+            <div class="text-center py-4">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" onclick="closeEditModal()">Cancel</button>
+            <button type="button" class="btn btn-primary" id="saveStudentBtn" onclick="saveStudent()">Save Changes</button>
+        </div>
+    </div>
+</div>
+
+<style>
+  .modal-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5); display: none;
+    justify-content: center; align-items: center; z-index: 9999;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal-content {
+    background: #fff; border-radius: 12px; max-width: 800px; width: 95%;
+    max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+  .modal-header { padding: 10px 14px; border-bottom: 1px solid #edf1f5; background: #fff; color: #1e3a5f; }
+  .modal-header h5 { color: #1e3a5f !important; font-size: .76rem; font-weight: 700; letter-spacing: .01em; }
+  .modal-body { padding: 12px 14px; }
+  .modal-footer { padding: 8px 14px; border-top: 1px solid #edf1f5; display: flex; gap: 6px; justify-content: flex-end; }
+  .modal-footer .btn { padding: 4px 9px; font-size: .6rem; font-weight: 650; }
+  .btn-close-white { filter: none; opacity: .55; }
+  #studentEditForm .row { --bs-gutter-x: .55rem; --bs-gutter-y: .55rem; }
+  #studentEditForm h6 { width: 100%; margin-top: 4px !important; margin-bottom: 2px !important; padding-bottom: 4px !important; border-bottom: 1px solid #edf1f5 !important; color: #405269 !important; font-size: .6rem; font-weight: 750; text-transform: uppercase; letter-spacing: .045em; }
+  #studentEditForm h6 i { margin-right: 4px !important; color: #1e3a5f; font-size: .68rem; }
+  #studentEditForm .form-label { margin-bottom: 3px; color: #8190a0; font-size: .54rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  #studentEditForm .form-control, #studentEditForm .form-select { min-height: 30px; padding: 3px 7px; border: 1px solid #dbe4ec; border-radius: 5px; color: #405269; font-size: .64rem; box-shadow: none; }
+  #studentEditForm .form-select { padding-right: 26px; }
+  #studentEditForm textarea.form-control { min-height: 50px; }
+  #studentEditForm .form-control:focus, #studentEditForm .form-select:focus { border-color: rgba(30,58,95,.55); box-shadow: 0 0 0 2px rgba(30,58,95,.08); }
+  #studentEditForm .form-text { margin-top: 2px; color: #96a1ae; font-size: .52rem; }
+  #studentEditForm .edit-photo-preview { width: 44px; height: 44px; flex: 0 0 44px; border: 1px solid #dbe4ec; border-radius: 50%; object-fit: cover; }
+  #studentEditForm .edit-photo-initials { display: flex; align-items: center; justify-content: center; background: #1e3a5f; color: #fff; font-size: .7rem; font-weight: 700; }
+  #studentEditForm input[type="file"].form-control { padding: 4px 7px; font-size: .58rem; }
+  #studentEditForm .card { border-color: #edf1f5; border-radius: 6px; }
+  #studentEditForm .card-body { max-height: 145px !important; padding: 5px 8px !important; }
+  #studentEditForm .form-check { min-height: 0; padding-top: 2px !important; padding-bottom: 2px !important; }
+  #studentEditForm .form-check-label { color: #4d5e72; font-size: .6rem; }
+  #studentEditForm .form-check-label small { font-size: .53rem; }
+  .modal-overlay.enroll-mode .modal-content { max-width: 560px; border: 1px solid #e6edf3; border-radius: 8px; box-shadow: 0 14px 38px rgba(15,35,55,.24); }
+  .modal-overlay.enroll-mode .modal-header { padding: 10px 14px; border-bottom: 1px solid #edf1f5; background: #fff; color: #1e3a5f; }
+  .modal-title-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .modal-student-context { display: none; align-items: center; flex-wrap: wrap; gap: 3px 6px; color: #718398; font-size: .56rem; line-height: 1.25; }
+  .modal-student-context strong { color: #405269; font-weight: 700; }
+  .modal-student-context .enroll-context-label { color: #8190a0; font-size: .52rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .modal-student-context .enroll-context-muted { color: #8190a0; }
+  .modal-student-context .enroll-context-separator { color: #b2bdc8; }
+  .modal-overlay.enroll-mode .modal-header h5 { color: #1e3a5f !important; font-size: .76rem; font-weight: 700; letter-spacing: .01em; }
+  .modal-overlay.enroll-mode .btn-close-white { filter: none; opacity: .55; }
+  .modal-overlay.enroll-mode .modal-body { padding: 13px 14px 14px; }
+  .modal-overlay.enroll-mode .form-label { margin-bottom: 4px; color: #8190a0; font-size: .56rem; font-weight: 700; text-transform: uppercase; letter-spacing: .045em; }
+  .modal-overlay.enroll-mode .form-select { height: 32px; padding: 3px 28px 3px 8px; border: 1px solid #dbe4ec; border-radius: 6px; color: #405269; font-size: .68rem; box-shadow: none; }
+  .modal-overlay.enroll-mode .form-select:focus { border-color: rgba(30,58,95,.55); box-shadow: 0 0 0 2px rgba(30,58,95,.08); }
+  .enroll-form-note { display: flex; align-items: flex-start; gap: 6px; margin-bottom: 10px; padding: 7px 9px; border-left: 3px solid #1e3a5f; border-radius: 5px; background: #f4f8fb; color: #53687d; font-size: .62rem; line-height: 1.4; }
+  .enroll-form-note i { margin-top: 1px; color: #1e3a5f; font-size: .72rem; }
+  .enroll-form-actions { display: flex; justify-content: flex-end; gap: 5px; padding-top: 8px; border-top: 1px solid #edf1f5; }
+  .enroll-form-actions .btn { padding: 4px 9px; font-size: .6rem; font-weight: 650; }
+</style>
+
+<script>
+function openEditModal(studentId) {
+    const modal = document.getElementById('editModal');
+    const body = document.getElementById('editModalBody');
+    const footer = document.querySelector('#editModal .modal-footer');
+    modal.classList.remove('enroll-mode');
+    modal.querySelector('.modal-header h5').textContent = 'Update Student Information';
+    modal.querySelector('#enrollModalStudentMeta').innerHTML = '';
+    modal.querySelector('#enrollModalStudentMeta').style.display = 'none';
+    footer.style.display = 'flex';
+    modal.classList.add('show');
+    
+    fetch(`/students/${studentId}/edit/`, {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(response => response.json())
+    .then(data => {
+        body.innerHTML = data.html;
+    })
+    .catch(err => {
+        body.innerHTML = '<div class="alert alert-danger">Error loading form. Please try again.</div>';
+    });
+}
+
+function closeEditModal() {
+    document.getElementById('editModal').classList.remove('show');
+}
+
+function saveStudent() {
+    const form = document.getElementById('studentEditForm');
+    if (!form) return;
+    
+    const btn = document.getElementById('saveStudentBtn');
+    const originalText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Saving...';
+    
+    const formData = new FormData(form);
+    fetch(form.action, {
+        method: 'POST',
+        body: formData,
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+            alert('Error updating student: ' + JSON.stringify(data.errors));
+        }
+    })
+    .catch(err => {
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+        alert('Error saving changes. Please try again.');
+    });
+}
+
+function openEnrollModal(studentId) {
+    const modal = document.getElementById('editModal');
+    const body = document.getElementById('editModalBody');
+    const footer = document.querySelector('#editModal .modal-footer');
+
+    modal.classList.add('enroll-mode');
+    modal.querySelector('.modal-header h5').textContent = 'Enroll Semester Courses';
+    modal.querySelector('#enrollModalStudentMeta').innerHTML = '';
+    modal.querySelector('#enrollModalStudentMeta').style.display = 'none';
+    modal.classList.add('show');
+    body.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-primary" role="status"></div></div>';
+    footer.style.display = 'none';
+
+    fetch(`/students/${studentId}/enroll-semester/`, {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(response => response.text())
+    .then(html => {
+        body.innerHTML = html;
+        const metaSource = body.querySelector('#enrollmentStudentMeta');
+        const metaTarget = modal.querySelector('#enrollModalStudentMeta');
+        if (metaSource && metaTarget) {
+            metaTarget.innerHTML = metaSource.innerHTML;
+            metaTarget.style.display = 'flex';
+            metaSource.remove();
+        }
+        footer.style.display = 'none';
+    })
+    .catch(err => {
+        body.innerHTML = '<div class="alert alert-danger">Error loading enrollment popup. Please try again.</div>';
+        footer.style.display = 'none';
+    });
+}
+
+function closeEnrollModal() {
+    closeEditModal();
+}
+
+function submitEnrollSemester() {
+    const form = document.querySelector('#editModalBody form');
+    if (!form) return;
+
+    const btn = document.getElementById('enrollSemesterBtn');
+    const originalText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Enrolling...';
+
+    const formData = new FormData(form);
+    fetch(form.action, {
+        method: 'POST',
+        body: formData,
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+            alert(data.message || 'Enrollment failed.');
+        }
+    })
+    .catch(err => {
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+        alert('Error enrolling courses. Please try again.');
+    });
+}
+
+
+function openEnrollmentGroupAndFocus(groupId) {
+    const group = document.getElementById(groupId);
+    if (!group) return;
+    if (window.bootstrap && window.bootstrap.Collapse) {
+        window.bootstrap.Collapse.getOrCreateInstance(group, { toggle: false }).show();
+    } else {
+        group.classList.add('show');
+    }
+    window.setTimeout(() => {
+        const selector = document.getElementById('add-course-' + groupId);
+        if (selector) selector.focus();
+    }, 200);
+}
+
+function submitEnrollmentAddCourse(event) {
+    event.preventDefault();
+    const form = event.target;
+    const button = form.querySelector('button[type="submit"]');
+    const feedback = form.querySelector('.enrollment-add-course-feedback');
+    const originalText = button.innerHTML;
+    button.disabled = true;
+    button.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Adding...';
+    if (feedback) feedback.textContent = '';
+
+    fetch(form.action, {
+        method: 'POST',
+        body: new FormData(form),
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+            return;
+        }
+        button.disabled = false;
+        button.innerHTML = originalText;
+        if (feedback) feedback.textContent = data.message || 'Unable to add the selected course.';
+    })
+    .catch(() => {
+        button.disabled = false;
+        button.innerHTML = originalText;
+        if (feedback) feedback.textContent = 'Unable to add the selected course. Please try again.';
+    });
+    return false;
+}
+
+function printEnrollmentGroup(trigger, groupId) {
+    const group = document.getElementById(groupId);
+    if (!group) return;
+    const article = group.closest('.enrollment-group');
+    const printArea = group.querySelector('.enrollment-print-area');
+    if (!article || !printArea) return;
+
+    const title = article.querySelector('.enrollment-group-title')?.textContent.trim() || 'Enrollment';
+    const session = article.querySelector('.enrollment-group-meta')?.textContent.trim() || '';
+    const studentName = trigger.dataset.studentName || '';
+    const studentId = trigger.dataset.studentId || '';
+    const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+    }[character]));
+    const printWindow = window.open('', '_blank', 'width=900,height=700');
+    if (!printWindow) {
+        alert('Please allow pop-ups to print the enrollment.');
+        return;
+    }
+
+    printWindow.document.write('<!doctype html><html><head><title>' + escapeHtml(title) + '</title><style>'
+        + 'body{font-family:Arial,sans-serif;margin:24px;color:#253b52;font-size:12px}'
+        + 'h1{font-size:18px;margin:0 0 4px}h2{font-size:13px;margin:0 0 16px;color:#68798d;font-weight:600}'
+        + '.student{margin-bottom:18px;padding-bottom:10px;border-bottom:1px solid #dfe7ee;color:#405269}'
+        + 'table{width:100%;border-collapse:collapse}th{background:#f5f8fb;color:#68798d;font-size:10px;text-transform:uppercase}'
+        + 'th,td{border-bottom:1px solid #e6edf3;padding:7px 6px;text-align:left}.badge{border:1px solid #cbd5df;border-radius:4px;padding:1px 4px;font-size:10px}'
+        + '</style></head><body>'
+        + '<h1>' + escapeHtml(title) + '</h1><h2>' + escapeHtml(session) + '</h2>'
+        + '<div class="student"><strong>' + escapeHtml(studentName) + '</strong> · ' + escapeHtml(studentId) + '</div>'
+        + printArea.innerHTML
+        + '</body></html>');
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.print();
+}
+
+(function() {
+    const tabs = document.getElementById('profileTabs');
+    if (!tabs) return;
+    tabs.addEventListener('wheel', function(e) {
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+            e.preventDefault();
+            tabs.scrollLeft += e.deltaY;
+        }
+    }, { passive: false });
+})();
+
+// Close on backdrop click
+document.getElementById('editModal').addEventListener('click', function(e) {
+    if (e.target === this) closeEditModal();
+});
+</script>
+
+{% endblock %}

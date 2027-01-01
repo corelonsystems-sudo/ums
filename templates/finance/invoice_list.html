@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Invoices{% endblock %}
+
+{% block content %}
+<div class="module-directory-page">
+
+    <div class="module-heading">
+        <div>
+            <div class="module-breadcrumb"><a href="{% url 'dashboard' %}">Home</a> <i class="bi bi-chevron-right"></i> Finance <i class="bi bi-chevron-right"></i> Invoices</div>
+            <h1 class="page-title"><i class="bi bi-receipt me-1"></i>Invoices</h1>
+            <p class="text-muted mb-0">Manage student invoices, balances, and billing status.</p>
+        </div>
+        <div class="module-heading-actions">
+            <button onclick="loadModalForm('/finance/invoices/create/', '<i class=&quot;bi bi-plus-circle me-2&quot;></i>Create Invoice', 'Create Invoice')" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>New Invoice</button>
+        </div>
+    </div>
+
+    <div class="module-layout">
+        <main>
+            {% if directory_stats %}
+            <section class="module-stat-grid" aria-label="Invoice totals">
+                {% for s in directory_stats %}
+                <div class="module-stat {{ s.color }}"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi {{ s.icon }}"></i></span>{{ s.label }}</div><div class="module-stat-value">{{ s.value }}</div><div class="module-stat-note">{{ s.note }}</div></div>
+                {% endfor %}
+            </section>
+            {% endif %}
+
+            <section class="module-panel module-filter-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-funnel me-1"></i>Find Invoices</h2><span class="text-muted" style="font-size:.6rem;">Search and refine the directory</span></div>
+                <div class="module-panel-body">
+                    <form method="get" class="module-filter-grid" style="grid-template-columns: minmax(160px, 1.5fr) minmax(110px, 1fr) auto;">
+                        <div>
+                            <label class="form-label">Invoice number or student</label>
+                            <input type="text" name="search" class="form-control" placeholder="Search invoices..." value="{{ search }}">
+                        </div>
+                        <div>
+                            <label class="form-label">Status</label>
+                            <select name="status" class="form-select">
+                                <option value="">All Statuses</option>
+                                {% for val, label in statuses %}
+                                <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="module-filter-actions">
+                            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search me-1"></i>Search</button>
+                            <a href="{% url 'finance:invoice_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-x-circle me-1"></i>Reset</a>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <section class="module-panel">
+                <div class="module-panel-heading">
+                    <h2><i class="bi bi-list-ul me-1"></i>Invoice Directory</h2>
+                    {% include "includes/per_page_selector.html" %}
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Invoice #</th>
+                                <th>Student</th>
+                                <th>Programme</th>
+                                <th>Session</th>
+                                <th>Issued</th>
+                                <th class="text-end">Total (UGX)</th>
+                                <th class="text-end">Balance (UGX)</th>
+                                <th>Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for inv in invoices %}
+                            <tr>
+                                <td class="fw-medium">{{ inv.invoice_number }}</td>
+                                <td>{{ inv.student.user.get_full_name }}</td>
+                                <td><small>{{ inv.student.programme|default:"-" }}</small></td>
+                                <td>{{ inv.session.name }}</td>
+                                <td>{{ inv.issued_date|date:"M d, Y" }}</td>
+                                <td class="text-end">{{ inv.total_amount|floatformat:0 }}</td>
+                                <td class="text-end {% if inv.balance > 0 %}text-danger fw-bold{% else %}text-success{% endif %}">{{ inv.balance|floatformat:0 }}</td>
+                                <td>
+                                    {% if inv.status == 'paid' %}
+                                    <span class="badge bg-success badge-role">Paid</span>
+                                    {% elif inv.status == 'partial' %}
+                                    <span class="badge bg-info badge-role">Partial</span>
+                                    {% elif inv.status == 'overdue' %}
+                                    <span class="badge bg-danger badge-role">Overdue</span>
+                                    {% elif inv.status == 'cancelled' %}
+                                    <span class="badge bg-secondary badge-role">Cancelled</span>
+                                    {% else %}
+                                    <span class="badge bg-warning text-dark badge-role">Pending</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">
+                                    <a href="{% url 'finance:invoice_detail' inv.pk %}" class="btn btn-sm btn-outline-primary" title="View Details"><i class="bi bi-eye"></i></a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="9" class="text-center text-muted py-4">No invoices found.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% include "includes/list_pagination_footer.html" %}
+            </section>
+        </main>
+
+        <aside class="module-aside">
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-lightning-charge me-1"></i>Quick Actions</h2></div>
+                <div class="module-panel-body">
+                    <div class="quick-actions-grid">
+                        <button type="button" class="quick-action" style="background:#fff;border:1px solid #edf1f5;cursor:pointer;" onclick="window.print()"><i class="bi bi-printer"></i>Print List</button>
+                        
+                        <button type="button" class="quick-action" style="background:#fff;border:1px solid #edf1f5;cursor:pointer;" onclick="exportTableToCSV('export.csv')"><i class="bi bi-download"></i>Export List</button>
+                        
+                        <a class="quick-action" href="{% url 'finance:create_invoice' %}"><i class="bi bi-plus-circle"></i>Create Invoice</a>
+                        <a class="quick-action" href="{% url 'finance:generate_invoices' %}"><i class="bi bi-collection"></i>Generate</a>
+                        <a class="quick-action" href="{% url 'finance:payment_list' %}"><i class="bi bi-cash"></i>Payments</a>
+                        <a class="quick-action" href="{% url 'finance:dashboard' %}"><i class="bi bi-speedometer2"></i>Overview</a>
+                    </div>
+                </div>
+            </section>
+            {% if page_obj %}
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-bar-chart me-1"></i>Invoice Summary</h2></div>
+                <div class="module-panel-body">
+                    <div class="d-flex justify-content-between align-items-center py-1 border-bottom"><span class="text-muted">Total Records</span><strong>{{ page_obj.paginator.count }}</strong></div>
+                    <div class="d-flex justify-content-between align-items-center py-1"><span class="text-muted">Page</span><strong>{{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</strong></div>
+                </div>
+            </section>
+            {% endif %}
+            {% if recent_items %}
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-clock-history me-1"></i>Recently Added</h2></div>
+                <div class="module-panel-body">
+                    {% for item in recent_items %}
+                    <div class="d-flex align-items-center gap-2 py-1 {% if not forloop.last %}border-bottom{% endif %}">
+                        <i class="bi bi-receipt text-muted"></i>
+                        <span class="text-truncate" style="font-size:.68rem;">{{ item }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endif %}
+        </aside>
+    </div>
+</div>
+{% endblock %}

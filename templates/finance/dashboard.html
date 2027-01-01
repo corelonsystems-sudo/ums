@@ -1,0 +1,1066 @@
+{% extends "base.html" %}
+{% block title %}Finance Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+    .fin-stat {
+        position:relative; overflow:visible;
+    }
+  .fin-stat .fs-label { font-size:.7rem; text-transform:uppercase; letter-spacing:.4px; color:#888; margin-bottom: 2px; }
+  
+  /* Recent payments table compact styling */
+  #recent-payments-table td { 
+    padding: 0.25rem 0.5rem !important; 
+    vertical-align: middle !important;
+  }
+  #recent-payments-table th { 
+    padding: 0.5rem 0.5rem !important; 
+    vertical-align: middle !important;
+  }
+  #recent-payments-table tbody tr {
+    height: auto !important;
+  }
+  
+    /* KPI card styles (separate from content cards) */
+    .kpi-card {
+        height: 120px;
+        display: flex;
+        flex-direction: column;
+        /* background: #ffffff; */
+        /* border: 1px solid #eef4ff; */
+        border-radius: none !important;
+        /* box-shadow: 0 8px 18px rgba(13,110,253,0.05); */
+        padding: 14px;
+        justify-content: center;
+        border-right: 1px solid #656669 !important;
+    }
+    .kpi-card .card-body {
+        display: flex;
+        flex-direction: column;
+        border-right: 1px solid #656669;
+        border-radius: none !important;
+        justify-content: center;
+    }
+    .kpi-row { margin-bottom: 1rem; }
+    .fin-stat { position: relative; }
+    .fin-stat .fs-val { font-size:1.3rem; font-weight:700; color:#0d6efd; line-height:1.1; margin:2px 0 1px; }
+  .fin-stat .fs-sub { font-size:.72rem; color:#aaa; }
+    .fin-stat .fs-icon { position:absolute; right:14px; top:14px; font-size:1.6rem; opacity:.12; color:#0d6efd; }
+  .fin-stat.danger .fs-val { color:#dc3545; }
+  .fin-stat.danger .fs-icon { color:#dc3545; }
+  .fin-stat.success .fs-val { color:#198754; }
+  .fin-stat.success .fs-icon { color:#198754; }
+  .fin-stat.warning .fs-val { color:#f59e0b; }
+  .fin-stat.warning .fs-icon { color:#f59e0b; }
+    .section-hdr {
+        font-size:1rem;
+        font-weight:700;
+        letter-spacing:0.02em;
+        color:#0d6efd;
+        text-transform:none;
+        margin-bottom:0;
+        display:block;
+    }
+    .section-heading-bar {
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:1rem;
+        margin-bottom:18px;
+        padding-bottom:12px;
+        border-bottom:1px solid #eef4ff;
+    }
+    .section-heading-bar .badge-count {
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        min-width:44px;
+        padding:0.48rem 0.85rem;
+        border-radius:999px;
+        background:#0d6efd;
+        color:#ffffff;
+        font-size:0.75rem;
+        font-weight:700;
+    }
+    .finance-section .card.p-4 {
+        border:1px solid #e9f0ff;
+        border-radius:18px;
+        box-shadow:0 12px 28px rgba(13,110,253,0.08);
+        background:#ffffff;
+    }
+    .compact-filter {
+        display:flex;
+        gap:14px;
+        padding:16px;
+        background:#fbfdff;
+        border:1px solid #eef4ff;
+        border-radius:14px;
+        margin-bottom:20px;
+        flex-wrap:wrap;
+        align-items:flex-end;
+    }
+    .compact-filter .filter-group {
+        flex:1 1 180px;
+        min-width:180px;
+        display:flex;
+        flex-direction:column;
+    }
+    .compact-filter select,
+    .compact-filter input {
+        font-size:0.92rem;
+        padding:6px;
+        border:1px solid #e1eefb;
+        border-radius:3px;
+        min-width:100%;
+        background:#ffffff;
+        box-shadow:inset 0 1px 2px rgba(16,24,40,0.03);
+        transition:border 0.2s ease, box-shadow 0.2s ease;
+    }
+  .compact-filter input[type="date"] {
+    min-width:180px;
+  }
+    .compact-filter select:focus,
+    .compact-filter input:focus {
+        border-color:#0d6efd;
+        outline:none;
+        box-shadow:0 0 0 4px rgba(13,110,253,0.08);
+    }
+  .compact-filter .filter-buttons {
+    margin-left:auto;
+  }
+  .compact-filter .clear-btn {
+    background:#f8f9fa;
+    color:#495057;
+    border-color:#d0d7e0;
+  }
+  .compact-filter .clear-btn:hover {
+    background:#e9eef6;
+  }
+  .collection-bar { height:10px; border-radius:5px; background:#e9ecef; }
+  .collection-fill { height:100%; border-radius:5px; background:linear-gradient(90deg,#0d6efd,#3b82f6); transition:width .6s; }
+  .qaction-btn {
+    display:flex; align-items:center; gap:10px; padding:12px 16px;
+    border:1px solid #eef4ff; border-radius:8px; color:#0f1724;
+    text-decoration:none; font-size:.88rem; font-weight:500;
+    transition:all .18s; margin-bottom:8px;
+    background:#ffffff;
+  }
+  .qaction-btn:hover { background:#f4f8ff; border-color:#0d6efd; color:#0d6efd; }
+  .qaction-btn i { font-size:1.2rem; color:#0d6efd; }
+
+  .section-card {
+    border:1px solid #eef4ff;
+    border-radius:18px;
+    background:#ffffff;
+    box-shadow:0 16px 32px rgba(13,110,253,0.05);
+  }
+  .section-card .section-heading-bar {
+    margin-bottom:20px;
+  }
+  .section-card .compact-filter {
+    margin-bottom:24px;
+  }
+  .section-card .card-header {
+    border:none;
+    background:transparent;
+    padding: 0 0 16px 0;
+  }
+
+  /* Navigation Bar Styles */
+  .finance-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 0 0 8px 0;
+    margin-bottom: 18px;
+    border-bottom: 1px solid #dee2e6;
+    overflow-x: auto;
+  }
+  .finance-nav .nav-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border: none;
+    border-bottom: 3px solid transparent;
+    background: transparent;
+    color: #6c757d;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 0.2s ease, border-color 0.2s ease;
+    white-space: nowrap;
+  }
+    .finance-nav .nav-btn:hover {
+        color: #0d6efd;
+    }
+    .finance-nav .nav-btn.active {
+        color: #0d6efd;
+        /* border-bottom-color: #0d6efd; */
+    }
+  .finance-nav .nav-btn i {
+    font-size: 1rem;
+  } 
+
+  
+  /* Section Styles */
+  .finance-section {
+    animation: fadeIn 0.3s ease-in;
+  }
+  
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  
+    .stats-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #0d6efd;
+    }
+  .stats-label {
+    font-size: 0.875rem;
+    color: #6c757d;
+  }
+
+  .module-directory-page .finance-section .section-card,
+  .module-directory-page .finance-section .card.p-4 {
+    padding: 8px 10px !important;
+    border: 1px solid #e7edf3 !important;
+    border-radius: 8px !important;
+    background: #fff !important;
+    box-shadow: 0 3px 12px rgba(20,45,70,.03) !important;
+  }
+  .module-directory-page .section-heading-bar {
+    margin-bottom: 8px;
+    padding-bottom: 7px;
+    border-bottom: 1px solid #edf1f5;
+  }
+  .module-directory-page .section-hdr {
+    color: #2d4055;
+    font-size: .75rem;
+    font-weight: 700;
+  }
+  .module-directory-page .section-heading-bar .badge-count {
+    min-width: 24px;
+    padding: 2px 7px;
+    background: #eaf1fb;
+    color: #1e3a5f;
+    font-size: .55rem;
+  }
+  .module-directory-page .compact-filter {
+    gap: 6px;
+    margin-bottom: 10px;
+    padding: 8px;
+    border: 1px solid #edf1f5;
+    border-radius: 6px;
+    background: #fbfcfe;
+  }
+  .module-directory-page .compact-filter .filter-group { flex: 1 1 120px; min-width: 120px; }
+  .module-directory-page .compact-filter label {
+    margin-bottom: 2px;
+    color: #8793a1;
+    font-size: .52rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  .module-directory-page .compact-filter select,
+  .module-directory-page .compact-filter input,
+  .module-directory-page .compact-filter input[type="date"] {
+    min-width: 100%;
+    height: 28px;
+    padding: 3px 7px;
+    border: 1px solid #dbe4ec;
+    border-radius: 5px;
+    color: #405269;
+    font-size: .62rem;
+    box-shadow: none;
+  }
+  .module-directory-page .compact-filter .clear-btn {
+    height: 28px;
+    padding: 3px 8px;
+    border: 1px solid #dbe4ec;
+    border-radius: 5px;
+    font-size: .6rem;
+  }
+  .module-directory-page .finance-nav {
+    gap: 4px;
+    margin-bottom: 8px;
+    padding-bottom: 0;
+    border-bottom-color: #edf1f5;
+  }
+  .module-directory-page .finance-nav .nav-btn {
+    gap: 4px;
+    padding: 6px 8px;
+    border-bottom-width: 1px;
+    color: #748397;
+    font-size: .61rem;
+  }
+  .module-directory-page .finance-nav .nav-btn.active,
+  .module-directory-page .finance-nav .nav-btn:hover { color: #1e3a5f; }
+  .module-directory-page .finance-nav .nav-btn i { font-size: .68rem; }
+  .module-directory-page .finance-section .table td,
+  .module-directory-page .finance-section .table th { font-size: .61rem !important; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="module-directory-page">
+<div class="module-heading">
+    <div>
+        <div class="module-breadcrumb"><a href="{% url 'dashboard' %}">Home</a> <i class="bi bi-chevron-right"></i> Finance</div>
+        <h1 class="page-title"><i class="bi bi-cash-stack me-1"></i>Finance</h1>
+        <p class="text-muted mb-0">Review revenue, invoices, payments, scholarships, and financial operations.</p>
+    </div>
+    <div class="module-heading-actions">
+        <a href="{% url 'finance:create_invoice' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>New Invoice</a>
+        <a href="{% url 'finance:payment_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-credit-card me-1"></i>Payments</a>
+    </div>
+</div>
+
+<div class="module-layout">
+        <main>
+{# ── KPI row ────────────────────────────────────────────────── #}
+<section class="module-stat-grid" aria-label="Finance totals">
+    <div class="module-stat stat-green"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-cash-stack"></i></span>Total Revenue</div><div class="module-stat-value">{{ total_revenue|floatformat:0 }}</div><div class="module-stat-note">UGX collected</div></div>
+    <div class="module-stat stat-red"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-exclamation-circle"></i></span>Outstanding</div><div class="module-stat-value">{{ total_outstanding|floatformat:0 }}</div><div class="module-stat-note">UGX unpaid</div></div>
+    <div class="module-stat stat-orange"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-receipt"></i></span>Pending / Partial</div><div class="module-stat-value">{{ pending_invoices }} / {{ partial_invoices }}</div><div class="module-stat-note">Invoices awaiting completion</div></div>
+    <div class="module-stat stat-purple"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-clock-history"></i></span>Overdue</div><div class="module-stat-value">{{ overdue_invoices }}</div><div class="module-stat-note">Overdue invoices</div></div>
+    <div class="module-stat stat-blue"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-pie-chart"></i></span>Collection Rate</div><div class="module-stat-value">{{ collection_rate }}%</div><div class="module-stat-note">Revenue against invoiced total</div></div>
+    <div class="module-stat stat-pink"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-award"></i></span>Scholarships</div><div class="module-stat-value">{{ scholarships_count }}</div><div class="module-stat-note">Active awards</div></div>
+</section>
+
+{# ── Navigation Bar ─────────────────────────────────────────────── #}
+<div class="row g-3 mb-4">
+    <div class="col-12">
+        <div class="finance-nav">
+
+            <ul class="nav nav-tabs border-0 mb-4" id="financeTabs" role="tablist" style="padding: 0 20px;">
+    <li class="nav-item" role="presentation">
+      <button class="nav-btn active" data-section="revenue-chart">
+                <i class="bi bi-bar-chart"></i> Revenue Chart
+            </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-btn" data-section="collection-rate">
+                <i class="bi bi-pie-chart"></i> Collection Rate
+            </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-btn" data-section="scholarships">
+                <i class="bi bi-award"></i> Scholarships
+            </button>
+      </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-btn" data-section="transactions">
+                <i class="bi bi-list-ul"></i> All Transactions
+            </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-btn" data-section="recent-payments">
+                <i class="bi bi-credit-card"></i> Recent Payments
+            </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-btn" data-section="overdue-invoices">
+                <i class="bi bi-exclamation-triangle"></i> Overdue Invoices
+            </button>
+    </li>
+    
+  </ul>
+
+
+
+            
+            
+            
+            
+            
+            
+            <!-- <button class="nav-btn" data-section="quick-actions">
+                <i class="bi bi-lightning"></i> Quick Actions
+            </button> -->
+        </div>
+    </div>
+</div>
+
+{# ── Revenue Chart Section ─────────────────────────────────────── #}
+<div class="finance-section" id="revenue-chart">
+    <div class="row g-3 mb-4">
+        <div class="col-12">
+            <div class="section-card p-4">
+                <div class="section-heading-bar">
+                    <span class="section-hdr">Monthly Revenue (Last 6 Months)</span>
+                    <span class="badge-count">6</span>
+                </div>
+                <div class="compact-filter">
+                    <div class="filter-group">
+                        <label>Faculty</label>
+                        <select name="faculty" id="revenue-faculty">
+                            <option value="">All</option>
+                            {% for faculty in faculties %}
+                            <option value="{{ faculty.id }}">{{ faculty.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Department</label>
+                        <select name="department" id="revenue-department">
+                            <option value="">All</option>
+                            {% for dept in departments %}
+                            <option value="{{ dept.id }}">{{ dept.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Program</label>
+                        <select name="program" id="revenue-program">
+                            <option value="">All</option>
+                            {% for prog in programmes %}
+                            <option value="{{ prog.id }}">{{ prog.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Session</label>
+                        <select name="session" id="revenue-session">
+                            <option value="">All</option>
+                            {% for sess in sessions %}
+                            <option value="{{ sess.id }}">{{ sess.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Date From</label>
+                        <input type="date" name="date_from" id="revenue-date-from">
+                    </div>
+                    <div class="filter-group">
+                        <label>Date To</label>
+                        <input type="date" name="date_to" id="revenue-date-to">
+                    </div>
+                    <div class="filter-buttons">
+                        <button class="clear-btn" onclick="clearFilters('revenue-chart')">Clear</button>
+                    </div>
+                </div>
+                <canvas id="revenueChart" height="90"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# ── Collection Rate Section ───────────────────────────────────── #}
+<div class="finance-section" id="collection-rate" style="display:none;">
+    <div class="row g-3 mb-4">
+        <div class="col-12">
+            <div class="section-card p-4">
+                <div class="section-heading-bar">
+                    <span class="section-hdr">Collection Rate</span>
+                </div>
+                <div class="compact-filter">
+                    <div class="filter-group">
+                        <label>Faculty</label>
+                        <select name="faculty" id="collection-faculty">
+                            <option value="">All</option>
+                            {% for faculty in faculties %}
+                            <option value="{{ faculty.id }}">{{ faculty.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Department</label>
+                        <select name="department" id="collection-department">
+                            <option value="">All</option>
+                            {% for dept in departments %}
+                            <option value="{{ dept.id }}">{{ dept.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Program</label>
+                        <select name="program" id="collection-program">
+                            <option value="">All</option>
+                            {% for prog in programmes %}
+                            <option value="{{ prog.id }}">{{ prog.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Session</label>
+                        <select name="session" id="collection-session">
+                            <option value="">All</option>
+                            {% for sess in sessions %}
+                            <option value="{{ sess.id }}">{{ sess.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Intake</label>
+                        <select name="intake" id="collection-intake">
+                            <option value="">All</option>
+                            {% for intake in intakes %}
+                            <option value="{{ intake.id }}">{{ intake.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-buttons">
+                        <button class="clear-btn" onclick="clearFilters('collection-rate')">Clear</button>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-lg-6">
+                        <div class="card p-3">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span style="font-size:.85rem;">{{ collection_rate }}% collected</span>
+                                <span style="font-size:.85rem;" class="text-muted">of {{ total_invoiced|floatformat:0 }} UGX</span>
+                            </div>
+                            <div class="collection-bar">
+                                <div class="collection-fill" style="width:{{ collection_rate|default:0 }}%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="card p-3">
+                            <div class="section-hdr">Collection Summary</div>
+                            <div class="row text-center">
+                                <div class="col-6">
+                                    <div class="stats-value text-success">{{ total_revenue|floatformat:0 }}</div>
+                                    <div class="stats-label">Collected</div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="stats-value text-danger">{{ total_outstanding|floatformat:0 }}</div>
+                                    <div class="stats-label">Outstanding</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# ── Scholarships Section ───────────────────────────────────────── #}
+<div class="finance-section" id="scholarships" style="display:none;">
+    <div class="row g-3 mb-4">
+        <div class="col-12">
+            <div class="section-card p-4">
+                <div class="section-heading-bar">
+                    <span class="section-hdr">Scholarships</span>
+                </div>
+                <div class="compact-filter">
+                    <div class="filter-group">
+                        <label>Faculty</label>
+                        <select name="faculty" id="scholarships-faculty">
+                            <option value="">All</option>
+                            {% for faculty in faculties %}
+                            <option value="{{ faculty.id }}">{{ faculty.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Department</label>
+                        <select name="department" id="scholarships-department">
+                            <option value="">All</option>
+                            {% for dept in departments %}
+                            <option value="{{ dept.id }}">{{ dept.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Program</label>
+                        <select name="program" id="scholarships-program">
+                            <option value="">All</option>
+                            {% for prog in programmes %}
+                            <option value="{{ prog.id }}">{{ prog.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Session</label>
+                        <select name="session" id="scholarships-session">
+                            <option value="">All</option>
+                            {% for sess in sessions %}
+                            <option value="{{ sess.id }}">{{ sess.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Date From</label>
+                        <input type="date" name="date_from" id="scholarships-date-from">
+                    </div>
+                    <div class="filter-group">
+                        <label>Date To</label>
+                        <input type="date" name="date_to" id="scholarships-date-to">
+                    </div>
+                    <div class="filter-buttons">
+                        <button class="clear-btn" onclick="clearFilters('scholarships')">Clear</button>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted" style="font-size:.85rem;">Active scholarships</span>
+                            <strong>{{ scholarships_count }}</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mt-1">
+                            <span class="text-muted" style="font-size:.85rem;">Total awarded</span>
+                            <strong class="text-success">{{ scholarships_total|floatformat:0 }} UGX</strong>
+                        </div>
+                    </div>
+                    <div class="col-md-6 text-end">
+                        <a href="{% url 'finance:scholarship_list' %}" class="btn btn-primary">
+                            <i class="bi bi-award me-1"></i>View Scholarships
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# ── All Transactions Section ─────────────────────────────────── #}
+<div class="finance-section" id="transactions" style="display:none;">
+    <div class="row g-3 mb-4">
+        <div class="col-12">
+            <div class="section-card p-4">
+                <div class="section-heading-bar">
+                    <span class="section-hdr">All Transactions</span>
+                    <a href="{% url 'finance:transaction_list' %}" class="btn btn-primary">View All Transactions</a>
+                </div>
+                <div class="compact-filter">
+                    <div class="filter-group">
+                        <label>Faculty</label>
+                        <select name="faculty" id="transactions-faculty">
+                            <option value="">All</option>
+                            {% for faculty in faculties %}
+                            <option value="{{ faculty.id }}">{{ faculty.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Department</label>
+                        <select name="department" id="transactions-department">
+                            <option value="">All</option>
+                            {% for dept in departments %}
+                            <option value="{{ dept.id }}">{{ dept.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Program</label>
+                        <select name="program" id="transactions-program">
+                            <option value="">All</option>
+                            {% for prog in programmes %}
+                            <option value="{{ prog.id }}">{{ prog.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Session</label>
+                        <select name="session" id="transactions-session">
+                            <option value="">All</option>
+                            {% for sess in sessions %}
+                            <option value="{{ sess.id }}">{{ sess.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Date From</label>
+                        <input type="date" name="date_from" id="transactions-date-from">
+                    </div>
+                    <div class="filter-group">
+                        <label>Date To</label>
+                        <input type="date" name="date_to" id="transactions-date-to">
+                    </div>
+                    <div class="filter-buttons">
+                        <button class="clear-btn" onclick="clearFilters('transactions')">Clear</button>
+                    </div>
+                </div>
+                <div class="row text-center">
+                    <div class="col-md-3">
+                        <div class="stats-value">{{ invoices.count }}</div>
+                        <div class="stats-label">Total Invoices</div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stats-value">{{ payments.count }}</div>
+                        <div class="stats-label">Total Payments</div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stats-value text-primary">{{ total_invoiced|floatformat:0 }}</div>
+                        <div class="stats-label">Total Invoiced</div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stats-value text-success">{{ total_revenue|floatformat:0 }}</div>
+                        <div class="stats-label">Total Collected</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# ── Recent Payments Section ───────────────────────────────────── #}
+<div class="finance-section" id="recent-payments" style="display:none;">
+    <div class="row g-3 mb-4">
+        <div class="col-12">
+            <div class="section-card p-4">
+                <div class="section-heading-bar">
+                    <span class="section-hdr">Recent Payments</span>
+                    <a href="{% url 'finance:payment_list' %}" class="btn btn-sm btn-primary">View All</a>
+                </div>
+                <div class="compact-filter">
+                    <div class="filter-group">
+                        <label>Faculty</label>
+                        <select name="faculty" id="payments-faculty">
+                            <option value="">All</option>
+                            {% for faculty in faculties %}
+                            <option value="{{ faculty.id }}">{{ faculty.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Department</label>
+                        <select name="department" id="payments-department">
+                            <option value="">All</option>
+                            {% for dept in departments %}
+                            <option value="{{ dept.id }}">{{ dept.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Program</label>
+                        <select name="program" id="payments-program">
+                            <option value="">All</option>
+                            {% for prog in programmes %}
+                            <option value="{{ prog.id }}">{{ prog.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Session</label>
+                        <select name="session" id="payments-session">
+                            <option value="">All</option>
+                            {% for sess in sessions %}
+                            <option value="{{ sess.id }}">{{ sess.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Date From</label>
+                        <input type="date" name="date_from" id="payments-date-from">
+                    </div>
+                    <div class="filter-group">
+                        <label>Date To</label>
+                        <input type="date" name="date_to" id="payments-date-to">
+                    </div>
+                    <div class="filter-buttons">
+                        <button class="clear-btn" onclick="clearFilters('recent-payments')">Clear</button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm mb-0" style="font-size: 0.85rem;" id="recent-payments-table">
+                        <thead class="table-light">
+                            <tr><th>Receipt</th><th>Student</th><th>Amount (UGX)</th><th>Method</th><th>Date</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for p in recent_payments %}
+                            <tr>
+                                <td><code>{{ p.receipt_number }}</code></td>
+                                <td>{{ p.student.user.get_full_name }}</td>
+                                <td class="text-success fw-bold">{{ p.amount|floatformat:0 }}</td>
+                                <td>{{ p.get_payment_method_display }}</td>
+                                <td style="font-size:.82rem;">{{ p.payment_date|date:"M d, Y" }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="5" class="text-muted text-center py-4">No payments recorded yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# ── Overdue Invoices Section ──────────────────────────────────── #}
+<div class="finance-section" id="overdue-invoices" style="display:none;">
+    <div class="row g-3 mb-4">
+        <div class="col-12">
+            <div class="section-card p-4">
+                <div class="section-heading-bar">
+                    <span class="section-hdr mb-0 text-danger">Overdue Invoices</span>
+                </div>
+                <div class="compact-filter">
+                    <div class="filter-group">
+                        <label>Faculty</label>
+                        <select name="faculty" id="overdue-faculty">
+                            <option value="">All</option>
+                            {% for faculty in faculties %}
+                            <option value="{{ faculty.id }}">{{ faculty.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Department</label>
+                        <select name="department" id="overdue-department">
+                            <option value="">All</option>
+                            {% for dept in departments %}
+                            <option value="{{ dept.id }}">{{ dept.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Program</label>
+                        <select name="program" id="overdue-program">
+                            <option value="">All</option>
+                            {% for prog in programmes %}
+                            <option value="{{ prog.id }}">{{ prog.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Session</label>
+                        <select name="session" id="overdue-session">
+                            <option value="">All</option>
+                            {% for sess in sessions %}
+                            <option value="{{ sess.id }}">{{ sess.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Date From</label>
+                        <input type="date" name="date_from" id="overdue-date-from">
+                    </div>
+                    <div class="filter-group">
+                        <label>Date To</label>
+                        <input type="date" name="date_to" id="overdue-date-to">
+                    </div>
+                    <div class="filter-buttons">
+                        <button class="clear-btn" onclick="clearFilters('overdue-invoices')">Clear</button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light">
+                            <tr><th>Student</th><th>Session</th><th>Balance</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for inv in overdue_list %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'finance:invoice_detail' inv.pk %}" class="text-decoration-none fw-medium">
+                                        {{ inv.student.user.get_full_name }}
+                                    </a><br>
+                                    <small class="text-muted">{{ inv.student.student_id }}</small>
+                                </td>
+                                <td style="font-size:.82rem;">{{ inv.session.name }}</td>
+                                <td class="text-danger fw-bold">{{ inv.balance|floatformat:0 }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="3" class="text-muted text-center py-3">No overdue invoices.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+        </main>
+
+        <aside class="module-aside">
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-lightning-charge me-1"></i>Quick Actions</h2></div>
+                <div class="module-panel-body">
+                    <div class="quick-actions-grid">
+                        <button type="button" class="quick-action" style="background:#fff;border:1px solid #edf1f5;cursor:pointer;" onclick="window.print()"><i class="bi bi-printer"></i>Print List</button>
+                        
+                        <button type="button" class="quick-action" style="background:#fff;border:1px solid #edf1f5;cursor:pointer;" onclick="exportTableToCSV('export.csv')"><i class="bi bi-download"></i>Export List</button>
+                        
+                        <a class="quick-action add-action" href="{% url 'finance:create_invoice' %}"><i class="bi bi-plus-circle"></i>Invoice</a>
+                        <a class="quick-action" href="{% url 'finance:invoice_list' %}"><i class="bi bi-receipt"></i>Invoices</a>
+                        <a class="quick-action" href="{% url 'finance:payment_list' %}"><i class="bi bi-credit-card"></i>Payments</a>
+                        <a class="quick-action" href="{% url 'finance:fee_structure' %}"><i class="bi bi-gear"></i>Fees</a>
+                        <a class="quick-action" href="{% url 'finance:scholarship_list' %}"><i class="bi bi-award"></i>Scholarships</a>
+                        <a class="quick-action" href="{% url 'reports:financial' %}"><i class="bi bi-graph-up"></i>Report</a>
+                    </div>
+                </div>
+            </section>
+
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-bar-chart-line me-1"></i>Finance Summary</h2><span class="text-muted small">Filtered</span></div>
+                <div class="module-panel-body summary-list">
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-cash-stack"></i>Revenue</span><span class="summary-value">{{ total_revenue|floatformat:0 }}</span></div>
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-receipt"></i>Total invoiced</span><span class="summary-value">{{ total_invoiced|floatformat:0 }}</span></div>
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-exclamation-circle"></i>Outstanding</span><span class="summary-value">{{ total_outstanding|floatformat:0 }}</span></div>
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-pie-chart"></i>Collection rate</span><span class="summary-value">{{ collection_rate }}%</span></div>
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-award"></i>Scholarship value</span><span class="summary-value">{{ scholarships_total|floatformat:0 }}</span></div>
+                </div>
+            </section>
+
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-clock-history me-1"></i>Recent Payments</h2></div>
+                <div class="module-panel-body recent-list">
+                    {% for payment in recent_payments|slice:":5" %}
+                    <div class="recent-item">
+                        <span class="recent-item-icon"><i class="bi bi-credit-card"></i></span>
+                        <div class="recent-item-copy"><div class="recent-item-name">{{ payment.student.user.get_full_name|default:payment.student.student_id }}</div><div class="recent-item-date">UGX {{ payment.amount|floatformat:0 }} · {{ payment.payment_date|date:"M j, Y" }}</div></div>
+                    </div>
+                    {% empty %}
+                    <div class="text-muted small">No payments recorded yet.</div>
+                    {% endfor %}
+                </div>
+            </section>
+        </aside>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Navigation functionality
+document.addEventListener('DOMContentLoaded', function() {
+    const navButtons = document.querySelectorAll('.nav-btn');
+    const sections = document.querySelectorAll('.finance-section');
+    
+    navButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const targetSection = this.getAttribute('data-section');
+            
+            // Remove active class from all buttons
+            navButtons.forEach(btn => btn.classList.remove('active'));
+            
+            // Add active class to clicked button
+            this.classList.add('active');
+            
+            // Hide all sections
+            sections.forEach(section => {
+                section.style.display = 'none';
+            });
+            
+            // Show target section
+            const target = document.getElementById(targetSection);
+            if (target) {
+                target.style.display = 'block';
+            }
+        });
+    });
+    
+    // Setup auto-filters for all sections
+    const sectionIds = [
+        'revenue-chart',
+        'collection-rate', 
+        'scholarships',
+        'transactions',
+        'recent-payments',
+        'overdue-invoices',
+        'quick-actions'
+    ];
+    
+    sectionIds.forEach(sectionId => {
+        setupAutoFilters(sectionId);
+    });
+});
+
+// Filter functionality - auto-apply on change
+function setupAutoFilters(sectionId) {
+    const prefix = sectionId.replace('-', '');
+    const filterElements = [
+        document.getElementById(`${prefix}-faculty`),
+        document.getElementById(`${prefix}-department`),
+        document.getElementById(`${prefix}-program`),
+        document.getElementById(`${prefix}-session`),
+        document.getElementById(`${prefix}-intake`),
+        document.getElementById(`${prefix}-date-from`),
+        document.getElementById(`${prefix}-date-to`)
+    ];
+    
+    filterElements.forEach(element => {
+        if (element) {
+            element.addEventListener('change', function() {
+                applyFilters(sectionId);
+            });
+        }
+    });
+}
+
+function applyFilters(sectionId) {
+    const prefix = sectionId.replace('-', '');
+    
+    // Get filter values
+    const faculty = document.getElementById(`${prefix}-faculty`)?.value || '';
+    const department = document.getElementById(`${prefix}-department`)?.value || '';
+    const program = document.getElementById(`${prefix}-program`)?.value || '';
+    const session = document.getElementById(`${prefix}-session`)?.value || '';
+    const intake = document.getElementById(`${prefix}-intake`)?.value || '';
+    const dateFrom = document.getElementById(`${prefix}-date-from`)?.value || '';
+    const dateTo = document.getElementById(`${prefix}-date-to`)?.value || '';
+    
+    // Build query parameters
+    const params = new URLSearchParams();
+    if (faculty) params.append('faculty', faculty);
+    if (department) params.append('department', department);
+    if (program) params.append('program', program);
+    if (session) params.append('session', session);
+    if (intake) params.append('intake', intake);
+    if (dateFrom) params.append('date_from', dateFrom);
+    if (dateTo) params.append('date_to', dateTo);
+    
+    // Reload page with filters
+    const currentUrl = new URL(window.location);
+    currentUrl.search = params.toString();
+    window.location.href = currentUrl.toString();
+}
+
+function clearFilters(sectionId) {
+    const prefix = sectionId.replace('-', '');
+    
+    // Clear all filter inputs
+    const facultyInput = document.getElementById(`${prefix}-faculty`);
+    const departmentInput = document.getElementById(`${prefix}-department`);
+    const programInput = document.getElementById(`${prefix}-program`);
+    const sessionInput = document.getElementById(`${prefix}-session`);
+    const intakeInput = document.getElementById(`${prefix}-intake`);
+    const dateFromInput = document.getElementById(`${prefix}-date-from`);
+    const dateToInput = document.getElementById(`${prefix}-date-to`);
+    
+    if (facultyInput) facultyInput.value = '';
+    if (departmentInput) departmentInput.value = '';
+    if (programInput) programInput.value = '';
+    if (sessionInput) sessionInput.value = '';
+    if (intakeInput) intakeInput.value = '';
+    if (dateFromInput) dateFromInput.value = '';
+    if (dateToInput) dateToInput.value = '';
+    
+    // Reload page without filters
+    const currentUrl = new URL(window.location);
+    currentUrl.search = '';
+    window.location.href = currentUrl.toString();
+}
+
+// Chart functionality
+const monthlyData = {{ monthly_data|safe }};
+if (monthlyData && monthlyData.length) {
+    new Chart(document.getElementById('revenueChart'), {
+        type: 'bar',
+        data: {
+            labels: monthlyData.map(d => d.label),
+            datasets: [{
+                label: 'Revenue (UGX)',
+                data: monthlyData.map(d => d.value),
+                backgroundColor: 'rgba(30,58,95,.75)',
+                borderRadius: 6,
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, ticks: { callback: v => v.toLocaleString() } } }
+        }
+    });
+}
+</script>
+{% endblock %}

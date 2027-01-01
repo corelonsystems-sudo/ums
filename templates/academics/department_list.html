@@ -1,0 +1,420 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Departments{% endblock %}
+
+{% block extra_css %}
+<style>
+    .department-directory { color: #25364a; }
+    .departments-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 1rem; }
+    .departments-breadcrumb { color: #8a98a9; font-size: .72rem; }
+    .departments-heading .page-title { margin-bottom: .15rem; }
+    .departments-layout { display: grid; grid-template-columns: minmax(0, 1fr) 235px; gap: .8rem; align-items: start; }
+    .department-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; margin-bottom: .7rem; }
+    .department-stat, .department-panel { border: 1px solid #e7edf3; border-radius: .65rem; background: #fff; box-shadow: 0 3px 12px rgba(20,45,70,.035); }
+    .department-stat { min-height: 82px; padding: .55rem .65rem; }
+    .department-stat-label { display: flex; align-items: center; gap: .35rem; margin-bottom: .35rem; color: #8794a3; font-size: .61rem; font-weight: 650; }
+    .department-stat-label i { display: inline-flex; width: 23px; height: 23px; align-items: center; justify-content: center; border-radius: 50%; background: #eaf1fb; color: #326eb5; font-size: .72rem; }
+    .department-stat-value { color: #223449; font-size: 1.08rem; font-weight: 750; line-height: 1.1; }
+    .department-stat-note { margin-top: .18rem; color: #9aa6b2; font-size: .57rem; }
+    .department-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .58rem .75rem; border-bottom: 1px solid #edf1f5; }
+    .department-panel-heading h2 { margin: 0; color: #2d4055; font-size: .76rem; font-weight: 700; }
+    .department-panel-body { padding: .65rem .75rem; }
+    .department-filter-grid { display: grid; grid-template-columns: minmax(160px, 1.5fr) repeat(3, minmax(100px, 1fr)) auto; gap: .45rem; align-items: end; }
+    .department-filter-grid > div { min-width: 0; }
+    .department-filter-grid .form-label { margin-bottom: .16rem; font-size: .62rem; text-transform: none; letter-spacing: 0; }
+    .department-filter-grid .form-control, .department-filter-grid .form-select { min-height: 31px; padding: .22rem .5rem; border-radius: .35rem; font-size: .7rem; }
+    .department-table-wrap { overflow-x: auto; }
+    .department-table { width: 100%; min-width: 700px; table-layout: fixed; margin: 0; }
+    .department-table th { padding: .58rem .55rem; background: #f9fbfd; color: #8190a0; font-size: .6rem; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+    .department-table th:nth-child(1), .department-table td:nth-child(1) { width: 12%; }
+    .department-table th:nth-child(2), .department-table td:nth-child(2) { width: 24%; }
+    .department-table th:nth-child(3), .department-table td:nth-child(3) { width: 20%; }
+    .department-table th:nth-child(4), .department-table td:nth-child(4) { width: 18%; }
+    .department-table th:nth-child(5), .department-table td:nth-child(5) { width: 9%; text-align: center; }
+    .department-table th:nth-child(6), .department-table td:nth-child(6) { width: 9%; }
+    .department-table th:nth-child(7), .department-table td:nth-child(7) { width: 8%; }
+    .department-table td { overflow: hidden; padding: .52rem .55rem; border-color: #f0f3f6; color: #46576a; font-size: .67rem; text-overflow: ellipsis; white-space: nowrap; }
+    .department-table tbody tr:hover { background: #fbfdff; }
+    .department-status { display: inline-flex; align-items: center; gap: .25rem; padding: .22rem .42rem; border-radius: 999px; font-size: .59rem; font-weight: 650; }
+    .department-status::before { width: 5px; height: 5px; border-radius: 50%; background: currentColor; content: ""; }
+    .department-status.active { background: #e8f7ee; color: #258452; }
+    .department-status.inactive { background: #f0f2f5; color: #718092; }
+    .department-actions { display: flex; justify-content: flex-end; gap: .15rem; }
+    .department-actions .btn { display: inline-flex; width: 24px; height: 26px; align-items: center; justify-content: center; padding: 0; border: 1px solid #e4eaf0; border-radius: .4rem; color: #63758a; }
+    .department-actions .btn:hover { background: #f5f9fd; color: #1e5b9e; }
+    .department-quick-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+    .department-quick-action { display: flex; min-height: 58px; flex-direction: column; align-items: center; justify-content: center; gap: .22rem; border: 1px solid #edf1f5; border-radius: .5rem; color: #5f7084; font-size: .59rem; font-weight: 600; text-align: center; }
+    .department-quick-action:hover { background: #f8fbff; color: #245b98; }
+    .department-quick-action i { display: inline-flex; width: 23px; height: 23px; align-items: center; justify-content: center; border-radius: .38rem; background: #eaf1fb; color: #326eb5; font-size: .73rem; }
+    .department-quick-action.primary i { background: #2458cb; color: #fff; }
+    .department-summary-list, .department-recent-list, .faculty-list { display: grid; gap: .48rem; }
+    .department-aside .department-panel { margin-bottom: .7rem; }
+    .department-summary-item, .faculty-item { display: flex; align-items: center; justify-content: space-between; gap: .45rem; color: #718094; font-size: .64rem; }
+    .department-summary-value { color: #34485f; font-weight: 700; }
+    .department-recent-item, .faculty-item { display: flex; justify-content: flex-start; align-items: center; }
+    .department-mini-icon { display: inline-flex; width: 26px; height: 26px; flex: 0 0 26px; align-items: center; justify-content: center; margin-right: .45rem; border-radius: .45rem; background: #edf3fb; color: #4775aa; font-size: .7rem; }
+    .department-mini-copy { min-width: 0; flex: 1; }
+    .department-mini-name { display: block; overflow: hidden; color: #47596e; font-size: .62rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+    .department-mini-note { display: block; color: #9aa5b1; font-size: .57rem; line-height: 1.35; }
+    .department-table-footer { display: flex; align-items: center; justify-content: space-between; gap: .7rem; padding: .58rem .75rem; border-top: 1px solid #edf1f5; color: #8995a3; font-size: .63rem; }
+    .department-table-footer .page-link { padding: .25rem .5rem; border-color: #e8edf2; color: #52677f; font-size: .65rem; }
+    .department-table-footer .page-item.active .page-link { border-color: #285bc4; background: #285bc4; color: #fff; }
+    .department-empty { padding: 1.7rem .8rem !important; color: #97a2ae !important; text-align: center; }
+    @media (max-width: 1399.98px) { .department-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 991.98px) { .departments-layout { grid-template-columns: 1fr; } .department-aside { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; } .department-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 575.98px) { .departments-heading { align-items: flex-start; flex-direction: column; } .department-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .department-aside { grid-template-columns: 1fr; } .department-filter-grid { grid-template-columns: 1fr; } .department-table-footer { align-items: flex-start; flex-direction: column; } }
+    @media print { .department-aside, .department-heading-actions, .department-filter-panel, .department-actions, .department-table-footer, .sidebar, .navbar { display: none !important; } .departments-layout { display: block; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="module-directory-page">
+
+<div class="department-directory">
+    <div class="departments-heading">
+        <div>
+            <div class="departments-breadcrumb"><a href="{% url 'dashboard' %}">Home</a> <i class="bi bi-chevron-right"></i> Academics <i class="bi bi-chevron-right"></i> Departments</div>
+            <h1 class="page-title"><i class="bi bi-building me-1"></i>Departments</h1>
+            <p class="text-muted mb-0">Manage academic departments, faculties, and department leadership.</p>
+        </div>
+        {% if can_manage_departments %}
+        <div class="department-heading-actions">
+            <a href="{% url 'academics:department_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>Add Department</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="departments-layout">
+        <main>
+            <section class="department-stats" aria-label="Department totals">
+                <div class="department-stat"><div class="department-stat-label"><i class="bi bi-building"></i>Total Departments</div><div class="department-stat-value">{{ summary.total|default:0 }}</div><div class="department-stat-note">In your access scope</div></div>
+                <div class="department-stat"><div class="department-stat-label"><i class="bi bi-check-circle"></i>Active</div><div class="department-stat-value">{{ summary.active|default:0 }}</div><div class="department-stat-note">Currently operating</div></div>
+                <div class="department-stat"><div class="department-stat-label"><i class="bi bi-pause-circle"></i>Inactive</div><div class="department-stat-value">{{ summary.inactive|default:0 }}</div><div class="department-stat-note">Not currently active</div></div>
+                <div class="department-stat"><div class="department-stat-label"><i class="bi bi-diagram-3"></i>Faculties</div><div class="department-stat-value">{{ faculty_count|default:0 }}</div><div class="department-stat-note">Represented here</div></div>
+                <div class="department-stat"><div class="department-stat-label"><i class="bi bi-mortarboard"></i>Programmes</div><div class="department-stat-value">{{ summary.programmes|default:0 }}</div><div class="department-stat-note">Across departments</div></div>
+            </section>
+
+            <section class="department-panel department-filter-panel mb-3">
+                <div class="department-panel-heading"><h2><i class="bi bi-funnel me-1"></i>Find Departments</h2><span class="text-muted small">Search and refine the directory</span></div>
+                <div class="department-panel-body">
+                    <form method="get" class="department-filter-grid">
+                        <div>
+                            <label for="department-search" class="form-label">Code, name, or description</label>
+                            <input id="department-search" type="search" name="search" class="form-control form-control-sm" value="{{ search }}" placeholder="Search departments">
+                        </div>
+                        <div>
+                            <label for="department-faculty" class="form-label">Faculty</label>
+                            <select id="department-faculty" name="faculty" class="form-select form-select-sm">
+                                <option value="">All faculties</option>
+                                {% for faculty in faculties %}<option value="{{ faculty.pk }}" {% if faculty_filter == faculty.pk|stringformat:"s" %}selected{% endif %}>{{ faculty.name }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="department-head" class="form-label">Head of department</label>
+                            <select id="department-head" name="head" class="form-select form-select-sm">
+                                <option value="">All heads</option>
+                                {% for head in heads %}<option value="{{ head.pk }}" {% if head_filter == head.pk|stringformat:"s" %}selected{% endif %}>{{ head.get_full_name|default:head.username }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="department-status" class="form-label">Status</label>
+                            <select id="department-status" name="status" class="form-select form-select-sm">
+                                <option value="">All statuses</option>
+                                <option value="active" {% if status_filter == "active" %}selected{% endif %}>Active</option>
+                                <option value="inactive" {% if status_filter == "inactive" %}selected{% endif %}>Inactive</option>
+                            </select>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search me-1"></i>Search</button>
+                            <a href="{% url 'academics:department_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</a>
+                        </div>
+                        <input type="hidden" name="per_page" value="{{ per_page }}">
+                    </form>
+                </div>
+            </section>
+
+            <section class="department-panel">
+                <div class="department-panel-heading">
+                    <h2><i class="bi bi-list-ul me-1"></i>Department Directory</h2>
+                    <form method="get" class="d-flex align-items-center gap-2">
+                        {% if search %}<input type="hidden" name="search" value="{{ search }}">{% endif %}
+                        {% if faculty_filter %}<input type="hidden" name="faculty" value="{{ faculty_filter }}">{% endif %}
+                        {% if head_filter %}<input type="hidden" name="head" value="{{ head_filter }}">{% endif %}
+                        {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+                        <label for="department-per-page" class="text-muted small">Show</label>
+                        <select id="department-per-page" name="per_page" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="7" {% if per_page == "7" %}selected{% endif %}>7</option>
+                            <option value="10" {% if per_page == "10" %}selected{% endif %}>10</option>
+                            <option value="25" {% if per_page == "25" %}selected{% endif %}>25</option>
+                            <option value="50" {% if per_page == "50" %}selected{% endif %}>50</option>
+                            <option value="100" {% if per_page == "100" %}selected{% endif %}>100</option>
+                        </select>
+                        <span class="text-muted small">entries</span>
+                    </form>
+                </div>
+                <div class="department-table-wrap">
+                    <table class="table department-table">
+                        <thead><tr><th>Code</th><th>Department</th><th>Faculty</th><th>Head of Department</th><th>Programmes</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+                        <tbody>
+                            {% for department in departments %}
+                            <tr>
+                                <td><span class="fw-semibold">{{ department.code }}</span></td>
+                                <td>{{ department.name }}</td>
+                                <td><a href="{% url 'academics:faculty_detail' department.faculty.pk %}" class="text-decoration-none">{{ department.faculty.name }}</a></td>
+                                <td>{% if department.head_of_department %}{{ department.head_of_department.get_full_name|default:department.head_of_department.username }}{% else %}Not assigned{% endif %}</td>
+                                <td><span class="badge bg-light text-dark border">{{ department.programme_count }}</span></td>
+                                <td><span class="department-status {% if department.is_active %}active{% else %}inactive{% endif %}">{% if department.is_active %}Active{% else %}Inactive{% endif %}</span></td>
+                                <td>
+                                    <div class="department-actions">
+                                        <a href="{% url 'academics:department_detail' department.pk %}" class="btn" title="View department" aria-label="View {{ department.name }}"><i class="bi bi-eye"></i></a>
+                                        {% if can_manage_departments %}
+                                        <a href="{% url 'academics:department_edit' department.pk %}" class="btn" title="Edit department" aria-label="Edit {{ department.name }}"><i class="bi bi-pencil"></i></a>
+                                        <a href="{% url 'academics:department_delete' department.pk %}" class="btn" title="Delete department" aria-label="Delete {{ department.name }}"><i class="bi bi-trash"></i></a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}<tr><td colspan="7" class="department-empty"><i class="bi bi-building d-block fs-4 mb-2"></i>No departments match these filters.</td></tr>{% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="department-table-footer">
+                    <span>Showing {{ page_obj.start_index|default:0 }}–{{ page_obj.end_index|default:0 }} of {{ page_obj.paginator.count }} departments</span>
+                    {% if page_obj.paginator.num_pages > 1 %}
+                    <nav aria-label="Department pages">
+                        <ul class="pagination pagination-sm mb-0">
+                            <li class="page-item {% if not page_obj.has_previous %}disabled{% endif %}"><a class="page-link" href="?{% if query_params %}{{ query_params }}&amp;{% endif %}per_page={{ per_page }}&amp;page={% if page_obj.has_previous %}{{ page_obj.previous_page_number }}{% else %}1{% endif %}">Previous</a></li>
+                            <li class="page-item active"><span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+                            <li class="page-item {% if not page_obj.has_next %}disabled{% endif %}"><a class="page-link" href="?{% if query_params %}{{ query_params }}&amp;{% endif %}per_page={{ per_page }}&amp;page={% if page_obj.has_next %}{{ page_obj.next_page_number }}{% else %}{{ page_obj.paginator.num_pages }}{% endif %}">Next</a></li>
+                        </ul>
+                    </nav>
+                    {% endif %}
+                </div>
+            </section>
+        </main>
+
+        <aside class="department-aside">
+            <section class="department-panel">
+                <div class="department-panel-heading"><h2><i class="bi bi-lightning-charge me-1"></i>Quick Actions</h2></div>
+                <div class="department-panel-body">
+                    <div class="department-quick-grid">
+                        {% if can_manage_departments %}
+                        <a class="department-quick-action primary" href="{% url 'academics:department_create' %}"><i class="bi bi-plus-circle"></i>Add Department</a>
+                        <a class="department-quick-action" href="{% url 'academics:faculty_create' %}"><i class="bi bi-building-add"></i>Add Faculty</a>
+                        {% endif %}
+                        <a class="department-quick-action" href="{% url 'academics:programme_list' %}"><i class="bi bi-mortarboard"></i>Programmes</a>
+                        <a class="department-quick-action" href="{% url 'academics:study_level_list' %}"><i class="bi bi-bar-chart-steps"></i>Study Levels</a>
+                    </div>
+                </div>
+            </section>
+            <section class="department-panel">
+                <div class="department-panel-heading"><h2><i class="bi bi-bar-chart-line me-1"></i>Department Summary</h2></div>
+                <div class="department-panel-body department-summary-list">
+                    <div class="department-summary-item"><span><i class="bi bi-building me-1"></i>Departments</span><strong>{{ summary.total|default:0 }}</strong></div>
+                    <div class="department-summary-item"><span><i class="bi bi-diagram-3 me-1"></i>Faculties</span><strong>{{ faculty_count|default:0 }}</strong></div>
+                    <div class="department-summary-item"><span><i class="bi bi-mortarboard me-1"></i>Programmes</span><strong>{{ summary.programmes|default:0 }}</strong></div>
+                    <div class="department-summary-item"><span><i class="bi bi-person-exclamation me-1"></i>Without a head</span><strong>{{ summary.no_head|default:0 }}</strong></div>
+                </div>
+            </section>
+            <section class="department-panel">
+                <div class="department-panel-heading"><h2><i class="bi bi-clock-history me-1"></i>Recently Added</h2></div>
+                <div class="department-panel-body department-recent-list">
+                    {% for department in recent_departments %}
+                    <div class="department-recent-item"><span class="department-mini-icon"><i class="bi bi-building"></i></span><span class="department-mini-copy"><span class="department-mini-name">{{ department.name }}</span><span class="department-mini-note">{{ department.code }} · {{ department.created_at|date:"M j, Y" }}</span></span></div>
+                    {% empty %}<div class="text-muted small">No departments have been added yet.</div>{% endfor %}
+                </div>
+            </section>
+        </aside>
+    </div>
+</div>
+<div class="d-none">
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1 class="page-title"><i class="bi bi-building me-2"></i>Academic Departments</h1>
+        <p class="text-muted mb-0">Manage academic departments and their programmes</p>
+    </div>
+    {% if request.user.role in 'admin,registrar' or request.user.is_superuser %}
+    <div>
+        <a href="{% url 'academics:department_create' %}" class="btn btn-primary">
+            <i class="bi bi-plus-circle me-1"></i>Add Department
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Faculties Section -->
+<div class="card mb-4">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+        <h6 class="mb-0 text-uppercase"><i class="bi bi-building me-2"></i>Faculties</h6>
+        {% if request.user.role in 'admin,registrar' or request.user.is_superuser %}
+        <a href="{% url 'academics:faculty_create' %}" class="btn btn-sm btn-primary">
+            <i class="bi bi-plus-circle me-1"></i>Add Faculty
+        </a>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <div class="input-group">
+                    <span class="input-group-text bg-white border-end-0"><i class="bi bi-search"></i></span>
+                    <input type="text" class="form-control border-start-0" id="departmentSearch" placeholder="Search departments...">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" id="facultyFilter">
+                    <option value="">All Faculties</option>
+                    {% for faculty in faculties %}
+                    <option value="{{ faculty.id }}">{{ faculty.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" id="headFilter">
+                    <option value="">All HODs</option>
+                    {% for head in heads %}
+                    <option value="{{ head.id }}">{{ head.get_full_name|default:head.username }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 text-end">
+                <button class="btn btn-outline-secondary btn-sm" onclick="resetDepartmentFilters()">
+                    <i class="bi bi-arrow-clockwise me-1"></i>Reset
+                </button>
+            </div>
+        </div>
+        <div class="row">
+            {% for faculty in faculties %}
+            <div class="col-md-4 col-lg-3 mb-3">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center mb-2">
+                            <div class="bg-primary bg-opacity-10 rounded-circle p-2 me-2" style="width: 40px; height: 40px;">
+                                <i class="bi bi-building text-primary"></i>
+                            </div>
+                            <div>
+                                <h6 class="mb-0">{{ faculty.code }}</h6>
+                                <small class="text-muted">{{ faculty.departments.count }} Departments</small>
+                            </div>
+                        </div>
+                        <p class="mb-2 small">{{ faculty.name|truncatechars:40 }}</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="{% if faculty.is_active %}text-success{% else %}text-secondary{% endif %}">
+                                <i class="bi bi-circle-fill" style="font-size: 6px;"></i> {% if faculty.is_active %}Active{% else %}Inactive{% endif %}
+                            </span>
+                            <a href="{% url 'academics:faculty_detail' faculty.pk %}" class="btn btn-sm btn-link text-primary p-0">
+                                View <i class="bi bi-arrow-right"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12 text-center py-4">
+                <i class="bi bi-building text-muted" style="font-size: 3rem;"></i>
+                <p class="text-muted mt-2">No faculties found.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>Department Code</th>
+                        <th>Department Name</th>
+                        <th>Faculty</th>
+                        <th>Head of Department</th>
+                        <th>Programmes</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for department in departments %}
+                    <tr data-name="{{ department.name|lower }}" data-faculty="{{ department.faculty.id }}" data-head="{{ department.head_of_department.id|default:'' }}">
+                        <td><span class="badge bg-primary">{{ department.code }}</span></td>
+                        <td>{{ department.name }}</td>
+                        <td>
+                            <a href="{% url 'academics:faculty_detail' department.faculty.pk %}" class="text-decoration-none">
+                                {{ department.faculty.name }}
+                            </a>
+                        </td>
+                        <td>{{ department.head_of_department|default:"Not assigned" }}</td>
+                        <td>
+                            <span class="badge bg-info">{{ department.programmes.count }}</span>
+                        </td>
+                        <td>
+                            <span class="badge {% if department.is_active %}bg-success{% else %}bg-secondary{% endif %}">
+                                {% if department.is_active %}Active{% else %}Inactive{% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            {% if request.user.role in 'admin,registrar' or request.user.is_superuser %}
+                            <a href="{% url 'academics:department_detail' department.pk %}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a href="{% url 'academics:department_edit' department.pk %}" class="btn btn-sm btn-outline-warning">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <a href="{% url 'academics:department_delete' department.pk %}" class="btn btn-sm btn-outline-danger">
+                                <i class="bi bi-trash"></i>
+                            </a>
+                            {% endif %}
+                        </td>
+                        </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-4">
+                            <i class="bi bi-building" style="font-size: 2.5rem;"></i>
+                            <p class="mt-2">No departments found.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+const departmentSearch = document.getElementById('departmentSearch');
+const facultyFilter = document.getElementById('facultyFilter');
+const headFilter = document.getElementById('headFilter');
+
+departmentSearch?.addEventListener('input', filterDepartments);
+facultyFilter?.addEventListener('change', filterDepartments);
+headFilter?.addEventListener('change', filterDepartments);
+
+function filterDepartments() {
+    const searchTerm = departmentSearch.value.toLowerCase();
+    const facultyValue = facultyFilter.value;
+    const headValue = headFilter.value;
+
+    document.querySelectorAll('table tbody tr[data-name]').forEach(row => {
+        const name = row.dataset.name;
+        const faculty = row.dataset.faculty;
+        const head = row.dataset.head;
+
+        const matchesSearch = !searchTerm || name.includes(searchTerm);
+        const matchesFaculty = !facultyValue || faculty === facultyValue;
+        const matchesHead = !headValue || head === headValue;
+
+        row.style.display = matchesSearch && matchesFaculty && matchesHead ? '' : 'none';
+    });
+}
+
+function resetDepartmentFilters() {
+    departmentSearch.value = '';
+    facultyFilter.value = '';
+    headFilter.value = '';
+    filterDepartments();
+}
+</script>
+ </div>
+
+</div>
+{% endblock %}

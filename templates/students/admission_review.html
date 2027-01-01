@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Review Application — {{ application.first_name }} {{ application.last_name }}{% endblock %}
+{% block extra_css %}{% include "includes/detail_profile_css.html" %}{% endblock %}
+
+{% block content %}
+<div class="academic-detail-page">
+    <div class="academic-page-heading">
+        <div>
+            <nav class="academic-breadcrumb"><a href="{% url 'dashboard' %}">Dashboard</a> / <a href="{% url 'students:admission_list' %}">Admissions</a> / {{ application.first_name }} {{ application.last_name }}</nav>
+            <h1>Application Review</h1>
+        </div>
+        <div class="academic-header-actions">
+            <a href="{% url 'students:admission_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back</a>
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button>
+        </div>
+    </div>
+
+    <div class="academic-profile-header">
+        <div class="academic-profile-main">
+            <div class="academic-identity">
+                <div class="academic-avatar">{{ application.first_name|first }}{{ application.last_name|first }}</div>
+                <div>
+                    <div class="academic-name">{{ application.first_name }} {{ application.last_name }}</div>
+                    <div class="text-muted" style="font-size:.72rem;">{{ application.programme_applied.name|default:"No programme selected" }}</div>
+                    <div class="academic-status-strip">
+                        {% if application.status == 'accepted' %}<span class="academic-status-item text-success"><i class="bi bi-check-circle me-1"></i>Accepted</span>
+                        {% elif application.status == 'rejected' %}<span class="academic-status-item text-danger"><i class="bi bi-x-circle me-1"></i>Rejected</span>
+                        {% elif application.status == 'waitlisted' %}<span class="academic-status-item text-warning"><i class="bi bi-hourglass-split me-1"></i>Waitlisted</span>
+                        {% elif application.status == 'under_review' %}<span class="academic-status-item text-info"><i class="bi bi-eye me-1"></i>Under Review</span>
+                        {% else %}<span class="academic-status-item"><i class="bi bi-inbox me-1"></i>Submitted</span>{% endif %}
+                        <span class="academic-status-item"><i class="bi bi-calendar me-1"></i>Applied {{ application.application_date|date:"M d, Y" }}</span>
+                    </div>
+                </div>
+            </div>
+            <div class="academic-metadata-grid">
+                <div><div class="academic-metadata-label">Email</div><div class="academic-metadata-value">{{ application.email }}</div></div>
+                <div><div class="academic-metadata-label">Phone</div><div class="academic-metadata-value">{{ application.phone }}</div></div>
+                <div><div class="academic-metadata-label">Date of Birth</div><div class="academic-metadata-value">{{ application.date_of_birth|date:"M d, Y" }}</div></div>
+                <div><div class="academic-metadata-label">Gender</div><div class="academic-metadata-value">{{ application.get_gender_display }}</div></div>
+                <div><div class="academic-metadata-label">Session</div><div class="academic-metadata-value">{{ application.session.name|default:"—" }}</div></div>
+                <div><div class="academic-metadata-label">Intake</div><div class="academic-metadata-value">{{ application.intake.name|default:"—" }}</div></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="academic-layout">
+        <main class="academic-main">
+            <section class="academic-section-card">
+                <div class="academic-side-title" style="padding:10px 12px;border-bottom:1px solid #edf1f5;font-weight:700;"><i class="bi bi-mortarboard me-1"></i>Academic Background</div>
+                <div style="padding:10px 12px;font-size:.72rem;color:#4e6074;">
+                    <div class="row g-2">
+                        <div class="col-md-4"><strong>Previous School:</strong><br>{{ application.previous_school|default:"—" }}</div>
+                        <div class="col-md-4"><strong>Qualification:</strong><br>{{ application.qualification|default:"—" }}</div>
+                        <div class="col-md-4"><strong>Grade:</strong><br>{{ application.grade|default:"—" }}</div>
+                    </div>
+                    {% if application.documents %}
+                    <div class="mt-2"><a href="{{ application.documents.url }}" class="btn btn-outline-secondary btn-sm" target="_blank"><i class="bi bi-paperclip me-1"></i>View Attached Documents</a></div>
+                    {% endif %}
+                </div>
+            </section>
+
+            <section class="academic-section-card">
+                <div class="academic-side-title" style="padding:10px 12px;border-bottom:1px solid #edf1f5;font-weight:700;"><i class="bi bi-clipboard-check me-1"></i>Review Decision</div>
+                <div style="padding:10px 12px;">
+                    <form method="post">
+                        {% csrf_token %}
+                        <label class="form-label" style="font-size:.66rem;">Remarks</label>
+                        <textarea name="remarks" class="form-control form-control-sm mb-2" rows="3" placeholder="Optional review notes — required context for rejections">{{ application.remarks }}</textarea>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% if application.status != 'accepted' %}
+                            <button type="submit" name="action" value="accept" class="btn btn-success btn-sm"><i class="bi bi-check-circle me-1"></i>Accept</button>
+                            {% endif %}
+                            {% if application.status != 'rejected' %}
+                            <button type="submit" name="action" value="reject" class="btn btn-danger btn-sm"><i class="bi bi-x-circle me-1"></i>Reject</button>
+                            {% endif %}
+                            {% if application.status != 'waitlisted' %}
+                            <button type="submit" name="action" value="waitlist" class="btn btn-warning btn-sm"><i class="bi bi-hourglass-split me-1"></i>Waitlist</button>
+                            {% endif %}
+                            {% if application.status != 'under_review' %}
+                            <button type="submit" name="action" value="under_review" class="btn btn-outline-info btn-sm"><i class="bi bi-eye me-1"></i>Mark Under Review</button>
+                            {% endif %}
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </main>
+
+        <aside class="academic-aside">
+            <section class="academic-side-card">
+                <div class="academic-side-title"><i class="bi bi-lightning-charge me-1"></i>Quick Actions</div>
+                <div class="academic-side-body">
+                    <div class="academic-side-actions">
+                        <a class="academic-side-action" href="{% url 'students:admission_list' %}"><i class="bi bi-file-earmark-text"></i>Admissions</a>
+                        <a class="academic-side-action" href="{% url 'students:student_list' %}"><i class="bi bi-people"></i>Students</a>
+                        <a class="academic-side-action" href="{% url 'students:student_create' %}"><i class="bi bi-person-plus"></i>Add Student</a>
+                        <button type="button" class="academic-side-action" onclick="window.print()" style="background:none;cursor:pointer;border:1px solid #edf1f5;"><i class="bi bi-printer"></i>Print</button>
+                    </div>
+                </div>
+            </section>
+            <section class="academic-side-card">
+                <div class="academic-side-title"><i class="bi bi-clock-history me-1"></i>Review Status</div>
+                <div class="academic-side-body">
+                    <div class="academic-side-row"><span>Status</span><strong>{{ application.get_status_display }}</strong></div>
+                    <div class="academic-side-row"><span>Reviewed By</span><strong>{% if application.reviewed_by %}{{ application.reviewed_by.get_full_name }}{% else %}—{% endif %}</strong></div>
+                    <div class="academic-side-row"><span>Decision Date</span><strong>{% if application.decision_date %}{{ application.decision_date|date:"M d, Y" }}{% else %}—{% endif %}</strong></div>
+                    <div class="academic-side-row"><span>Applied</span><strong>{{ application.application_date|date:"M d, Y" }}</strong></div>
+                </div>
+            </section>
+        </aside>
+    </div>
+</div>
+{% endblock %}

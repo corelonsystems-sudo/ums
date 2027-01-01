@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}Book Management{% endblock %}
+
+{% block content %}
+<div class="module-directory-page">
+        <div class="module-heading">
+        <div>
+            <div class="module-breadcrumb"><a href="{% url 'dashboard' %}">Home</a> <i class="bi bi-chevron-right"></i> Library <i class="bi bi-chevron-right"></i> Book Management</div>
+            <h1 class="page-title"><i class="bi bi-journal-bookmark me-1"></i>Book Management</h1>
+            <p class="text-muted mb-0">Manage library book inventory, copies, and categories.</p>
+        </div>
+    </div>
+
+    <div class="module-layout">
+        <main>
+            {% if directory_stats %}
+            <section class="module-stat-grid" aria-label="Summary">
+                {% for s in directory_stats %}
+                <div class="module-stat {{ s.color }}"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi {{ s.icon }}"></i></span>{{ s.label }}</div><div class="module-stat-value">{{ s.value }}</div><div class="module-stat-note">{{ s.note }}</div></div>
+                {% endfor %}
+            </section>
+            {% endif %}
+
+
+
+
+{# ── Filters ────────────────────────────────────────────────── #}
+            <section class="module-panel module-filter-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-funnel me-1"></i>Find Books</h2><span class="text-muted" style="font-size:.6rem;">Search and refine the directory</span></div>
+                <div class="module-panel-body"><form method="get" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label mb-1" style="font-size:.8rem;">Search</label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" name="search" value="{{ request.GET.search }}" class="form-control" placeholder="Title, author, or ISBN…">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label mb-1" style="font-size:.8rem;">Category</label>
+                <select name="category" class="form-select form-select-sm">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat.id }}" {% if request.GET.category == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-1">
+                <button type="submit" class="btn btn-primary btn-sm flex-grow-1"><i class="bi bi-search me-1"></i>Search</button>
+                <a href="{% url 'library:book_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-x-circle me-1"></i>Reset</a>
+            </div>
+        </form>
+                </div>
+            </section>
+
+{# ── Books Table ─────────────────────────────────────────────── #}
+<div class="card">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 px-3 py-2 border-bottom">
+        <h2 style="margin:0;color:#2d4055;font-size:.76rem;font-weight:700;"><i class="bi bi-list-ul me-1"></i>Book Directory</h2>
+        {% include "includes/per_page_selector.html" %}
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>ISBN</th>
+                    <th>Title</th>
+                    <th>Author</th>
+                    <th>Category</th>
+                    <th>Year</th>
+                    <th class="text-center">Total</th>
+                    <th class="text-center">Available</th>
+                    <th class="text-center">Borrowed</th>
+                    <th>Publisher</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for book in books %}
+                <tr>
+                    <td><code class="small">{{ book.isbn }}</code></td>
+                    <td class="fw-medium">{{ book.title }}</td>
+                    <td>{{ book.author }}</td>
+                    <td><small>{{ book.category.name|default:"—" }}</small></td>
+                    <td>{{ book.publication_year|default:"—" }}</td>
+                    <td class="text-center">{{ book.total_copies }}</td>
+                    <td class="text-center {% if book.available_copies > 0 %}text-success{% else %}text-danger{% endif %} fw-bold">
+                        {{ book.available_copies }}
+                    </td>
+                    <td class="text-center">{{ book.borrowed_count }}</td>
+                    <td><small>{{ book.publisher|default:"—" }}</small></td>
+                    <td>
+                        <div class="d-flex gap-1">
+                            <a href="{% url 'library:book_detail' book.pk %}" class="btn btn-xs btn-outline-primary" style="padding:2px 8px;font-size:.78rem;" title="View Details">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <button type="button" onclick="loadModalForm('/quick-edit/edit_book/{{ book.pk }}/', '<i class=&quot;bi bi-pencil me-2&quot;></i>Edit Book', 'Save Changes')" class="btn btn-xs btn-outline-secondary" style="padding:2px 8px;font-size:.78rem;" title="Edit">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <form method="post" action="{% url 'accounts:quick_delete' 'delete_book' book.pk %}" class="d-inline">{% csrf_token %}<button type="submit" onclick="if(confirm('Delete this record? This cannot be undone.')){fetch(this.form.action,{method:'POST',body:new FormData(this.form)}).then(r=>r.json()).then(d=>{alert(d.message);if(d.success)location.reload();})} return false;" class="btn btn-xs btn-outline-danger" style="padding:2px 8px;font-size:.78rem;" title="Delete"><i class="bi bi-trash"></i></button></form>
+                            <button onclick="loadModalForm('/quick-create/issue_book/', '<i class=&quot;bi bi-journal-bookmark me-2&quot;></i>Issue Book', 'Issue Book')" class="btn btn-xs btn-success" style="padding:2px 8px;font-size:.78rem;" title="Issue Book" {% if book.available_copies <= 0 %}disabled{% endif %}>
+                                <i class="bi bi-box-arrow-right"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="10" class="text-center text-muted py-5">
+                        <i class="bi bi-journal-bookmark" style="font-size:2rem;"></i>
+                        <p class="mt-2 mb-0">No books found.</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "includes/list_pagination_footer.html" %}
+</div>
+
+        </main>
+        <aside class="module-aside">
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-lightning-charge me-1"></i>Quick Actions</h2></div>
+                <div class="module-panel-body">
+                    <div class="quick-actions-grid">
+                        <button type="button" class="quick-action" style="background:#fff;border:1px solid #edf1f5;cursor:pointer;" onclick="window.print()"><i class="bi bi-printer"></i>Print List</button>
+                        
+                        <button type="button" class="quick-action" style="background:#fff;border:1px solid #edf1f5;cursor:pointer;" onclick="exportTableToCSV('export.csv')"><i class="bi bi-download"></i>Export List</button>
+                        
+                        <a class="quick-action" href="{% url 'library:catalog' %}"><i class="bi bi-eye"></i>Catalog</a>
+                        <a class="quick-action" href="{% url 'library:issue_book' %}"><i class="bi bi-box-arrow-up"></i>Issue Book</a>
+                        <a class="quick-action" href="{% url 'library:borrowing_list' %}"><i class="bi bi-arrow-repeat"></i>Borrowings</a>
+                        <a class="quick-action" href="{% url 'library:fine_list' %}"><i class="bi bi-cash"></i>Fines</a>
+                        <button type="button" class="quick-action" style="background:none;border:1px solid #edf1f5;cursor:pointer;" onclick="loadModalForm('/quick-create/add_book/', '<i class=&quot;bi bi-journal-plus me-2&quot;></i>Add Book', 'Add Book')"><i class="bi bi-journal-plus"></i>Add Book</button>
+                        <button type="button" class="quick-action" style="background:none;border:1px solid #edf1f5;cursor:pointer;" onclick="loadModalForm('/quick-create/add_category/', '<i class=&quot;bi bi-tag me-2&quot;></i>Add Category', 'Add Category')"><i class="bi bi-tag"></i>Add Category</button>
+                    </div>
+                </div>
+            </section>
+            {% if page_obj %}
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-bar-chart me-1"></i>Summary</h2></div>
+                <div class="module-panel-body">
+                    <div class="d-flex justify-content-between align-items-center py-1 border-bottom"><span class="text-muted">Total Records</span><strong>{{ page_obj.paginator.count }}</strong></div>
+                    <div class="d-flex justify-content-between align-items-center py-1"><span class="text-muted">Page</span><strong>{{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</strong></div>
+                </div>
+            </section>
+            {% endif %}
+                    {% if recent_items %}
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-clock-history me-1"></i>Recently Added</h2></div>
+                <div class="module-panel-body">
+                    {% for item in recent_items %}
+                    <div class="d-flex align-items-center gap-2 py-1 {% if not forloop.last %}border-bottom{% endif %}">
+                        <i class="bi bi-dot text-muted"></i>
+                        <span class="text-truncate" style="font-size:.68rem;">{{ item }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endif %}
+        </aside>
+    </div>
+</div>
+{% endblock %}

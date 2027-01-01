@@ -1,0 +1,437 @@
+{% extends 'base.html' %}
+{% block title %}{{ department.name }} — Department Profile{% endblock %}
+
+{% block extra_css %}
+<style>
+  .profile-header {
+    background: #fff;
+    border: 1px solid #e7edf3;
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 0;
+    box-shadow: 0 3px 12px rgba(20,45,70,.035);
+  }
+  .profile-avatar {
+    width: 78px; height: 88px;
+    border-radius: 9px;
+    background: #1e3a5f;
+    color: #fff;
+    font-size: 1.35rem;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    object-fit: cover;
+  }
+  .department-detail-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(175px, 250px); align-items: start; gap: 12px; }
+  .department-detail-main { min-width: 0; }
+  .department-detail-aside { position: sticky; top: 12px; display: grid; gap: 10px; }
+  .department-side-card { overflow: hidden; border: 1px solid #e7edf3; border-radius: 9px; background: #fff; box-shadow: 0 3px 12px rgba(20,45,70,.035); }
+  .department-side-title { margin: 0; padding: 10px 12px; border-bottom: 1px solid #edf1f5; color: #2d4055; font-size: .75rem; font-weight: 700; }
+  .department-side-body { padding: 10px 12px; }
+  .department-side-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .department-side-action { display: flex; min-height: 54px; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1px solid #edf1f5; border-radius: 6px; color: #5f7084; font-size: .56rem; font-weight: 600; text-align: center; text-decoration: none; }
+  .department-side-action:hover { background: #f8fbff; color: #1e3a5f; }
+  .department-side-action i { color: #1e3a5f; font-size: .9rem; }
+  .department-side-row { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid #f0f3f6; font-size: .63rem; }
+  .department-side-row:last-child { border-bottom: 0; }
+  .department-side-row span { color: #8793a1; }
+  .department-side-row strong { color: #405269; text-align: right; }
+  .department-side-document { display: flex; align-items: center; justify-content: space-between; gap: 6px; overflow: hidden; padding: 5px 0; color: #4e6074; font-size: .62rem; text-decoration: none; }
+  .department-side-document span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .department-side-document i { color: #1e3a5f; }
+  .content-wrapper { padding-top: .45rem; }
+  .department-page-heading { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin: 0 0 8px; }
+  .department-page-heading h1 { margin: 0; color: #253b52; font-size: 1.1rem; font-weight: 750; }
+  .department-profile-breadcrumb { margin: 0 0 3px; color: #8793a1; font-size: .62rem; }
+  .department-profile-breadcrumb a { color: inherit; text-decoration: none; }
+  .profile-header-main { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px; }
+  .profile-identity-block { min-width: min(100%, 430px); flex: 1 1 430px; }
+  .profile-metadata-grid { display: grid; grid-template-columns: repeat(5, minmax(72px, 1fr)); gap: 8px 10px; margin-top: 10px; max-width: 670px; }
+  .profile-metadata-item { min-width: 0; }
+  .profile-metadata-label { display: flex; align-items: center; gap: 3px; margin-bottom: 1px; color: #8793a1; font-size: .52rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; white-space: nowrap; }
+  .profile-metadata-label i { color: #1e3a5f; font-size: .58rem; }
+  .profile-metadata-value { overflow: hidden; color: #405269; font-size: .66rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  .profile-header-side { display: flex; flex: 0 1 auto; flex-direction: column; align-items: flex-end; gap: 7px; margin-left: auto; }
+  .profile-header-actions { display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
+  .profile-header-actions .btn { padding: 4px 8px; font-size: .62rem; }
+  .profile-id-card { width: 262px; min-width: 262px; padding: 10px; border: 1px solid #e7edf3; border-radius: 8px; background: #f9fbfd; }
+  .profile-id-card-label { margin-bottom: 5px; color: #8995a3; font-size: .55rem; font-weight: 700; letter-spacing: .08em; }
+  .profile-id-card-content { display: flex; align-items: center; justify-content: space-between; gap: 9px; }
+  .profile-id-qr { width: 66px; height: 66px; padding: 3px; border: 1px solid #e1e7ee; border-radius: 4px; background: #fff; image-rendering: pixelated; }
+  .profile-barcode-box { min-width: 0; flex: 1; text-align: center; }
+  .profile-barcode-visual { height: 43px; margin-bottom: 4px; border: 1px solid #e1e7ee; border-radius: 3px; background-color: #fff; background-image: repeating-linear-gradient(90deg, #17253a 0 2px, transparent 2px 4px, #17253a 4px 8px, transparent 8px 10px, #17253a 10px 11px, transparent 11px 15px, #17253a 15px 18px, transparent 18px 20px); background-position: 6px 4px; background-repeat: repeat-x; background-size: 24px 35px; }
+  .profile-barcode-number { color: #334960; font-family: monospace; font-size: .67rem; font-weight: 700; letter-spacing: .08em; }
+  .profile-id-card-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; width: 262px; }
+  .profile-card-action { display: inline-flex; min-height: 27px; align-items: center; justify-content: center; gap: 3px; padding: 3px 4px; border: 1px solid #dbe4ec; border-radius: 5px; background: #fff; color: #4d6177; font-size: .56rem; font-weight: 650; text-decoration: none; white-space: nowrap; }
+  .profile-card-action:not(.disabled):hover { border-color: #1e3a5f; color: #1e3a5f; }
+  .profile-card-action.disabled { cursor: not-allowed; opacity: .48; }
+  .profile-status-strip { display: flex; flex-wrap: wrap; gap: 6px 13px; margin-top: 6px; max-width: 650px; }
+  .profile-status-item { display: inline-flex; max-width: 220px; align-items: center; gap: 4px; color: #405269; font-size: .66rem; font-weight: 620; line-height: 1.2; white-space: nowrap; }
+  .profile-status-item i { color: #1e3a5f; font-size: .68rem; }
+  .profile-status-item.status-active i { color: #2E7D32; }
+  .profile-status-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .profile-identity { min-width: 0; }
+  .profile-identity h4 { font-size: 1.1rem; }
+  .profile-tabs-shell { margin: 8px 0 0; padding: 0 2px; background: transparent; }
+  .profile-tabs { overflow-x: auto; flex-wrap: nowrap; margin: 0; padding: 0; background: transparent; white-space: nowrap; scrollbar-width: none; }
+  .profile-tabs::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  .profile-tabs .nav-link {
+    color: #1e3a5f; font-size: .66rem; padding: 8px 12px;
+    border: none; border-bottom: 2px solid transparent;
+    border-radius: 0;
+  }
+  .profile-tabs .nav-link.active {
+    color: #1e3a5f; border-bottom-color: transparent;
+    box-shadow: inset 0 -1px 0 rgba(30,58,95,.32);
+    font-weight: 600; background: none;
+  }
+  .profile-tabs .nav-link i { margin-right: 4px; font-size: .64rem; }
+  .profile-tab-content { padding: 10px 0 24px; }
+  .performance-columns { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(205px, .85fr); gap: 12px; align-items: start; }
+  .performance-filter-bar { display: flex; align-items: end; justify-content: space-between; gap: 8px; margin-bottom: 8px; padding: 8px 10px; border: 1px solid #e7edf3; border-radius: 8px; background: #fff; box-shadow: 0 3px 12px rgba(20,45,70,.025); }
+  .performance-filter-form { display: flex; min-width: 0; flex: 1; flex-wrap: wrap; align-items: end; gap: 6px; }
+  .performance-filter-field { min-width: 118px; }
+  .performance-filter-field label { display: block; margin-bottom: 2px; color: #8793a1; font-size: .52rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .performance-filter-field select { width: 100%; height: 28px; padding: 3px 7px; border: 1px solid #dbe4ec; border-radius: 5px; background: #fff; color: #405269; font-size: .62rem; }
+  .performance-filter-actions { display: flex; align-items: center; gap: 5px; }
+  .performance-filter-actions .btn, .performance-print-action { padding: 4px 8px; font-size: .6rem; }
+  .performance-print-action { display: inline-flex; height: 28px; align-items: center; border: 1px solid #1e3a5f; border-radius: 5px; background: #1e3a5f; color: #fff; font-weight: 650; white-space: nowrap; }
+  .profile-empty-state { padding: 24px 12px; color: #8793a1; font-size: .61rem; text-align: center; }
+  .profile-empty-state i { display: block; margin-bottom: 6px; color: #b1bdc9; font-size: 1.15rem; }
+  .performance-panel { min-width: 0; overflow: hidden; border: 1px solid #e7edf3; border-radius: 8px; background: #fff; }
+  .performance-panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #edf1f5; }
+  .performance-panel-heading h5 { margin: 0; color: #2d4055; font-size: .75rem; font-weight: 700; }
+  .performance-panel-body { padding: 10px 12px; }
+  .performance-table { min-width: 465px; margin: 0; table-layout: fixed; }
+  .performance-table th { padding: 7px 6px; background: #f9fbfd; color: #8190a0; font-size: .56rem; text-transform: uppercase; white-space: nowrap; }
+  .performance-table td { overflow: hidden; padding: 7px 6px; border-color: #f0f3f6; color: #4d5e72; font-size: .61rem; text-overflow: ellipsis; white-space: nowrap; }
+  .performance-subject { color: #394d63; font-weight: 650; }
+  .teaching-allocations-panel .performance-panel-heading { padding: 6px 9px; }
+  .teaching-allocations-panel .performance-panel-heading h5 { font-size: .68rem; }
+  .teaching-allocations-panel .performance-panel-heading .text-muted { font-size: .5rem !important; }
+  .teaching-allocations-panel .performance-table { min-width: 420px; }
+  .teaching-allocations-panel .performance-table th { padding: 4px 5px; font-size: .49rem; letter-spacing: .035em; }
+  .teaching-allocations-panel .performance-table td { padding: 4px 5px; font-size: .55rem; line-height: 1.15; }
+  .teaching-allocations-panel .performance-subject { font-size: .57rem; line-height: 1.15; }
+  .teaching-allocations-panel .performance-table td .text-muted { font-size: .49rem; }
+  .allocation-status-text { font-size: .53rem; font-weight: 700; text-transform: uppercase; letter-spacing: .025em; }
+  .allocation-status-text.is-active { color: #2E7D32; }
+  .allocation-status-text.is-past { color: #7b8896; }
+  .allocation-inline-action, .allocation-heading-action { color: #1e3a5f; font-size: .54rem; font-weight: 650; text-decoration: none; white-space: nowrap; }
+  .allocation-inline-action:hover, .allocation-heading-action:hover { text-decoration: underline; }
+  .allocation-heading-action { font-size: .56rem; }
+  .performance-ring { display: grid; width: 112px; height: 112px; flex: 0 0 112px; place-items: center; border-radius: 50%; }
+  .performance-ring-inner { display: flex; width: 84px; height: 84px; flex-direction: column; align-items: center; justify-content: center; gap: 0; border-radius: 50%; background: #fff; line-height: 1; }
+  .performance-ring-inner strong { color: #2d4055; font-size: 1rem; line-height: 1; }
+  .performance-ring-inner span { margin-top: 1px; color: #8b97a4; font-size: .52rem; line-height: 1; }
+  .performance-overview { display: flex; align-items: center; gap: 10px; }
+  .workload-fact-list { display: grid; width: 100%; gap: 6px; }
+  .workload-fact-row { display: flex; justify-content: space-between; gap: 6px; color: #6d7d90; font-size: .58rem; }
+  .workload-fact-row strong { color: #2d4055; font-weight: 700; text-align: right; }
+  .attendance-summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+  .attendance-summary-item { padding: 8px 6px; border: 1px solid #edf1f5; border-radius: 6px; text-align: center; }
+  .attendance-summary-item strong { display: block; color: #2d4055; font-size: .82rem; }
+  .attendance-summary-item span { display: block; color: #8793a1; font-size: .56rem; }
+  .section-card {
+    background: #fff; border: 1px solid #e7edf3;
+    border-radius: 8px; padding: 10px 12px; margin-bottom: 12px;
+    color: #4d5e72; font-size: .61rem;
+  }
+  .section-card h6 { margin: 0; color: #2d4055; font-size: .75rem; font-weight: 700; letter-spacing: normal; text-transform: none; }
+  .section-card > h6 { padding-bottom: 8px; border-bottom: 1px solid #edf1f5; margin-bottom: 10px; }
+  .section-card > .d-flex:first-child { padding-bottom: 8px; border-bottom: 1px solid #edf1f5; margin-bottom: 10px !important; }
+  .section-card .row.g-3 { --bs-gutter-x: .65rem; --bs-gutter-y: .65rem; }
+  .section-card .table { margin-bottom: 0; color: #4d5e72; }
+  .section-card .table th { padding: 7px 6px !important; background: #f9fbfd; color: #8190a0; font-size: .56rem !important; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+  .section-card .table td { padding: 7px 6px !important; border-color: #f0f3f6; color: #4d5e72; font-size: .61rem !important; vertical-align: middle; }
+  .section-card .table tbody tr:last-child td { border-bottom: 0; }
+  .section-card .badge { padding: .32em .48em; font-size: .53rem; font-weight: 600; }
+  .section-card code { color: #4d5e72; font-size: .58rem; }
+  .section-card .btn-sm { padding: 4px 8px; font-size: .6rem; }
+  .section-card .border-top { margin-top: 10px !important; padding-top: 10px !important; }
+  .info-label { color: #8190a0; font-size: .56rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .info-value { color: #4d5e72; font-size: .68rem; font-weight: 600; }
+  .department-document-card { padding: 8px !important; border-color: #edf1f5 !important; }
+  .department-document-icon { color: #1e3a5f; font-size: 1.1rem; line-height: 1; }
+  .department-document-title { color: #4e6074; font-size: .65rem; }
+  .department-document-type { color: #8793a1; font-size: .56rem; }
+  .department-document-download { font-size: .58rem !important; }
+  .allocation-groups { display: grid; }
+  .allocation-group { overflow: visible; border: 0; border-bottom: 1px solid #e8eef4; border-radius: 0; background: transparent; }
+  .allocation-group-row { display: flex; align-items: stretch; flex-wrap: wrap; }
+  .allocation-group-row .allocation-group-toggle { width: auto; flex: 1 1 180px; }
+  .allocation-row-actions { display: flex; align-items: center; justify-content: flex-end; flex: 0 1 auto; flex-wrap: wrap; gap: 4px; padding: 6px 0 6px 8px; border-left: 0; background: transparent; }
+  .allocation-row-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin-right: 3px; }
+  .allocation-group-toggle { display: flex; width: 100%; align-items: center; flex-wrap: wrap; gap: 6px 8px; padding: 8px 10px 8px 0; border: 0; background: transparent; text-align: left; }
+  .allocation-group-toggle:focus { box-shadow: none; outline: none; }
+  .allocation-group-copy { min-width: 150px; flex: 1 1 auto; }
+  .allocation-group-title { color: #394d63; font-size: .65rem; font-weight: 700; line-height: 1.25; }
+  .allocation-group-meta { color: #96a1ae; font-size: .54rem; line-height: 1.25; }
+  .allocation-group-count, .allocation-group-credits { color: #6d7d90; font-size: .56rem; font-weight: 650; white-space: nowrap; }
+  .allocation-group-status { flex-shrink: 0; }
+  .allocation-group-chevron { color: #8793a1; font-size: .65rem; transition: transform .18s ease; }
+  .allocation-chevron-toggle { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; background: transparent; }
+  .allocation-chevron-toggle:hover { background: #eef3f8; }
+  .allocation-chevron-toggle[aria-expanded="true"] .allocation-group-chevron { transform: rotate(180deg); }
+  .allocation-group-courses { padding: 2px 0 10px; border-top: 0; background: transparent; }
+  .allocation-course-table { margin: 0; background: transparent; }
+  .allocation-group-active { border-bottom-color: #dce6ef; box-shadow: none; }
+  .allocation-group-progress { color: #8190a0; font-size: .54rem; white-space: nowrap; }
+  .allocation-group-action { display: inline-flex; align-items: center; gap: 3px; padding: 3px 6px; border: 1px solid #dbe4ec; border-radius: 5px; background: #fff; color: #4d6177; font-size: .55rem; font-weight: 650; text-decoration: none; white-space: nowrap; }
+  .allocation-group-action:hover { border-color: #1e3a5f; color: #1e3a5f; }
+  .department-stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .department-stat-card { padding: 9px 10px; border: 1px solid #e7edf3; border-radius: 8px; background: #fff; }
+  .department-stat-value { color: #2d4055; font-size: .86rem; font-weight: 750; line-height: 1.1; }
+  .department-stat-label { margin-top: 2px; color: #8793a1; font-size: .54rem; font-weight: 700; text-transform: uppercase; letter-spacing: .045em; }
+  @media (max-width: 991.98px) {
+    .profile-metadata-grid { grid-template-columns: repeat(4, minmax(72px, 1fr)); }
+    .performance-columns { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 767.98px) {
+    .department-detail-layout { grid-template-columns: 1fr; }
+    .department-detail-aside { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .profile-header-side { width: 100%; align-items: flex-start; margin-left: 0; }
+    .profile-metadata-grid { grid-template-columns: repeat(3, minmax(72px, 1fr)); }
+    .department-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 575.98px) {
+    .department-detail-aside { grid-template-columns: 1fr; }
+    .department-page-heading { align-items: flex-start; flex-direction: column; }
+    .profile-header { padding: 12px 12px 0; }
+    .profile-id-card, .profile-id-card-actions { width: 100%; min-width: 0; }
+    .profile-metadata-grid { grid-template-columns: repeat(2, minmax(72px, 1fr)); }
+    .attendance-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media print {
+    .department-detail-aside, .profile-tabs, .profile-header-actions, .profile-id-card-actions, .performance-filter-bar, .navbar, .sidebar { display: none !important; }
+    .department-detail-layout, .performance-columns { display: block !important; }
+    .profile-header, .section-card, .performance-panel { box-shadow: none !important; break-inside: avoid; }
+    .content-wrapper { padding: 0 !important; }
+  }
+  button.department-side-action { width: 100%; padding: 0; background: #fff; cursor: pointer; font-family: inherit; }
+  .department-filter-panel { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #edf1f5; }
+  .department-filter-panel h6 { margin-bottom: 2px; }
+  .department-filter-summary { color: #8793a1; font-size: .58rem; }
+  .department-filter-summary strong { color: #405269; }
+  .department-filter-controls { display: flex; min-width: min(100%, 430px); flex: 1 1 430px; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
+  .department-filter-controls .form-select { width: auto; min-width: 118px; height: 28px; flex: 1 1 118px; padding: 3px 22px 3px 7px; border: 1px solid #dbe4ec; border-radius: 5px; color: #405269; font-size: .58rem; }
+  .department-person-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; padding: 8px; border: 1px solid #edf1f5; border-radius: 7px; background: #fbfcfe; }
+  .department-person-row:last-child { margin-bottom: 0; }
+  .department-person-icon { display: grid; width: 32px; height: 32px; flex: 0 0 32px; place-items: center; border-radius: 6px; background: #eef3f8; color: #1e3a5f; }
+  .department-person-name { color: #405269; font-size: .66rem; font-weight: 700; }
+  .department-person-meta { color: #8793a1; font-size: .56rem; }
+  @media (max-width: 575.98px) { .department-filter-controls { justify-content: stretch; } }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="department-page-heading">
+  <div>
+    <div class="department-profile-breadcrumb"><a href="{% url 'accounts:dashboard' %}">Dashboard</a> <span class="mx-1">&gt;</span> <a href="{% url 'academics:department_list' %}">Departments</a> <span class="mx-1">&gt;</span> <span>Department Profile</span></div>
+    <h1>Department Profile</h1>
+  </div>
+</div>
+
+<div class="department-detail-layout">
+<main class="department-detail-main">
+  <div class="profile-header">
+    <div class="profile-header-main">
+      <div class="profile-identity-block">
+        <div class="d-flex gap-3 align-items-center profile-identity">
+          <div class="profile-avatar" aria-hidden="true"><i class="bi bi-diagram-3"></i></div>
+          <div>
+            <h4 class="mb-1 fw-bold text-uppercase">{{ department.name|default:"Unnamed Department" }}</h4>
+            <div class="profile-status-strip" aria-label="Department status and academic summary">
+              <span class="profile-status-item {% if department.is_active %}status-active{% endif %}"><i class="bi {% if department.is_active %}bi-check-circle{% else %}bi-slash-circle{% endif %}"></i><span>{% if department.is_active %}Active{% else %}Inactive{% endif %}</span></span>
+              <span class="profile-status-item"><i class="bi bi-hash"></i><span>{{ department.code }}</span></span>
+              <span class="profile-status-item"><i class="bi bi-building"></i><span>{{ department.faculty.name|default:"Faculty not assigned" }}</span></span>
+              <span class="profile-status-item"><i class="bi bi-people"></i><span>{{ total_students }} student{{ total_students|pluralize }}</span></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="profile-metadata-grid" aria-label="Department metadata">
+          <div class="profile-metadata-item"><div class="profile-metadata-label"><i class="bi bi-hash"></i>Dept Code</div><div class="profile-metadata-value">{{ department.code|default:"—" }}</div></div>
+          <div class="profile-metadata-item"><div class="profile-metadata-label"><i class="bi bi-building"></i>Faculty</div><div class="profile-metadata-value">{{ department.faculty.name|default:"—" }}</div></div>
+          <div class="profile-metadata-item"><div class="profile-metadata-label"><i class="bi bi-person-badge"></i>Head</div><div class="profile-metadata-value">{% if department.head_of_department %}{{ department.head_of_department.get_full_name|default:department.head_of_department.username }}{% else %}—{% endif %}</div></div>
+          <div class="profile-metadata-item"><div class="profile-metadata-label"><i class="bi bi-geo-alt"></i>Campus</div><div class="profile-metadata-value">{{ department.faculty.campus.name|default:"—" }}</div></div>
+          <div class="profile-metadata-item"><div class="profile-metadata-label"><i class="bi bi-calendar2-plus"></i>Created</div><div class="profile-metadata-value">{{ department.created_at|date:"M d, Y" }}</div></div>
+          <div class="profile-metadata-item"><div class="profile-metadata-label"><i class="bi bi-journal-bookmark"></i>Programmes</div><div class="profile-metadata-value">{{ total_programmes }}</div></div>
+          <div class="profile-metadata-item"><div class="profile-metadata-label"><i class="bi bi-book"></i>Courses</div><div class="profile-metadata-value">{{ total_courses }}</div></div>
+          <div class="profile-metadata-item"><div class="profile-metadata-label"><i class="bi bi-mortarboard"></i>Students</div><div class="profile-metadata-value">{{ total_students }}</div></div>
+          <div class="profile-metadata-item"><div class="profile-metadata-label"><i class="bi bi-person-workspace"></i>Staff</div><div class="profile-metadata-value">{{ total_staff }}</div></div>
+          <div class="profile-metadata-item"><div class="profile-metadata-label"><i class="bi bi-list-check"></i>Core/Electives</div><div class="profile-metadata-value">{{ core_courses }}/{{ elective_courses }}</div></div>
+        </div>
+      </div>
+
+      <div class="profile-header-side">
+        <div class="profile-header-actions">
+          <a href="{% url 'academics:department_list' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Back to Departments</a>
+          {% if request.user.role == 'admin' or request.user.role == 'registrar' or request.user.is_superuser %}
+          <a href="{% url 'academics:department_edit' department.pk %}" class="btn btn-primary"><i class="bi bi-pencil-square me-1"></i>Edit Department</a>
+          {% endif %}
+          <div class="dropdown">
+            <button class="btn btn-outline-secondary" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More department actions"><i class="bi bi-three-dots-vertical"></i></button>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><a class="dropdown-item" href="?tab=programmes"><i class="bi bi-journal-bookmark me-2"></i>Programmes</a></li>
+              <li><a class="dropdown-item" href="?tab=courses"><i class="bi bi-book me-2"></i>Courses</a></li>
+              <li><a class="dropdown-item" href="?tab=staff"><i class="bi bi-people me-2"></i>Staff</a></li>
+              <li><a class="dropdown-item" href="?tab=students"><i class="bi bi-mortarboard me-2"></i>Students</a></li>
+              <li><button class="dropdown-item" type="button" onclick="window.print()"><i class="bi bi-printer me-2"></i>Print Profile</button></li>
+            </ul>
+          </div>
+        </div>
+        <div class="profile-id-card" aria-label="Department identification card">
+          <div class="profile-id-card-label">DEPARTMENT IDENTIFICATION</div>
+          <div class="profile-id-card-content">
+            {% if department_qr_code %}<img class="profile-id-qr" src="data:image/png;base64,{{ department_qr_code }}" alt="QR code for {{ department.code }}">{% endif %}
+            <div class="profile-barcode-box"><div class="profile-barcode-visual" aria-hidden="true"></div><div class="profile-barcode-number">{{ department.code }}</div></div>
+          </div>
+        </div>
+        <div class="profile-id-card-actions">
+          <button type="button" class="profile-card-action" onclick="window.print()"><i class="bi bi-printer"></i>Print</button>
+          <a class="profile-card-action" href="?tab=programmes"><i class="bi bi-journal-bookmark"></i>Programmes</a>
+          <a class="profile-card-action" href="?tab=courses"><i class="bi bi-book"></i>Courses</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-2 overflow-hidden border-bottom">
+    <ul class="nav profile-tabs" aria-label="Department profile sections">
+      <li class="nav-item"><a class="nav-link {% if active_tab == 'overview' %}active{% endif %}" href="?tab=overview"><i class="bi bi-grid"></i>Overview</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_tab == 'programmes' %}active{% endif %}" href="?tab=programmes"><i class="bi bi-journal-bookmark"></i>Programmes</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_tab == 'courses' %}active{% endif %}" href="?tab=courses"><i class="bi bi-book"></i>Courses</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_tab == 'staff' %}active{% endif %}" href="?tab=staff"><i class="bi bi-people"></i>Staff</a></li>
+      <li class="nav-item"><a class="nav-link {% if active_tab == 'students' %}active{% endif %}" href="?tab=students"><i class="bi bi-mortarboard"></i>Students</a></li>
+    </ul>
+  </div>
+
+  <div class="profile-tab-content">
+    {% if active_tab == 'overview' %}
+    <div class="department-stat-grid">
+      <div class="department-stat-card"><div class="department-stat-value">{{ total_programmes }}</div><div class="department-stat-label">Programmes</div></div>
+      <div class="department-stat-card"><div class="department-stat-value">{{ total_courses }}</div><div class="department-stat-label">Courses</div></div>
+      <div class="department-stat-card"><div class="department-stat-value">{{ total_students }}</div><div class="department-stat-label">Students</div></div>
+      <div class="department-stat-card"><div class="department-stat-value">{{ total_staff }}</div><div class="department-stat-label">Staff</div></div>
+    </div>
+    <div class="section-card">
+      <h6>Department Information</h6>
+      <div class="row g-3">
+        <div class="col-sm-6"><div class="info-label">Department Name</div><div class="info-value">{{ department.name|default:"—" }}</div></div>
+        <div class="col-sm-6"><div class="info-label">Department Code</div><div class="info-value">{{ department.code|default:"—" }}</div></div>
+        <div class="col-sm-6"><div class="info-label">Faculty</div><div class="info-value">{{ department.faculty.name|default:"Not assigned" }}</div></div>
+        <div class="col-sm-6"><div class="info-label">Head of Department</div><div class="info-value">{% if department.head_of_department %}{{ department.head_of_department.get_full_name|default:department.head_of_department.username }}{% else %}Not assigned{% endif %}</div></div>
+        <div class="col-sm-6"><div class="info-label">Campus</div><div class="info-value">{{ department.faculty.campus.name|default:"—" }}</div></div>
+        <div class="col-sm-6"><div class="info-label">Status</div><div class="info-value">{% if department.is_active %}Active{% else %}Inactive{% endif %}</div></div>
+        <div class="col-12"><div class="info-label">Description</div><div class="info-value" style="white-space:normal;">{{ department.description|default:"No description available." }}</div></div>
+      </div>
+    </div>
+    <div class="section-card">
+      <h6>Academic Composition</h6>
+      <div class="row g-3">
+        <div class="col-sm-3"><div class="info-label">Core Courses</div><div class="info-value">{{ core_courses }}</div></div>
+        <div class="col-sm-3"><div class="info-label">Elective Courses</div><div class="info-value">{{ elective_courses }}</div></div>
+        <div class="col-sm-3"><div class="info-label">Active Students</div><div class="info-value">{{ active_student_count }}</div></div>
+        <div class="col-sm-3"><div class="info-label">Graduated Students</div><div class="info-value">{{ graduated_student_count }}</div></div>
+      </div>
+    </div>
+
+    {% elif active_tab == 'programmes' %}
+    <div class="section-card">
+      <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom"><h6 class="mb-0">Programmes</h6><span class="text-muted">{{ total_programmes }} total</span></div>
+      {% if programmes %}
+      <div class="table-responsive"><table class="table table-hover">
+        <thead><tr><th>Code</th><th>Name</th><th>Coordinator</th><th>Level</th><th class="text-center">Duration</th><th class="text-center">Actions</th></tr></thead>
+        <tbody>{% for prog in programmes %}<tr>
+          <td><span class="badge bg-light text-dark border">{{ prog.code }}</span></td><td class="fw-semibold">{{ prog.name }}</td><td>{% if prog.coordinator %}{{ prog.coordinator.get_full_name|default:prog.coordinator.username }}{% else %}Not assigned{% endif %}</td><td>{{ prog.level.name }}</td><td class="text-center">{{ prog.duration_years }} year{{ prog.duration_years|pluralize }}</td><td class="text-center"><a href="{% url 'academics:programme_detail' prog.pk %}" class="allocation-inline-action"><i class="bi bi-eye"></i> View</a></td>
+        </tr>{% endfor %}</tbody>
+      </table></div>
+      {% else %}<div class="profile-empty-state"><i class="bi bi-journal-bookmark"></i>No programmes found in this department.</div>{% endif %}
+    </div>
+
+    {% elif active_tab == 'courses' %}
+    <div class="section-card">
+      <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom"><h6 class="mb-0">Courses</h6><span class="text-muted">{{ total_courses }} total · {{ core_courses }} core · {{ elective_courses }} elective</span></div>
+      {% if courses %}
+      <div class="table-responsive"><table class="table table-hover">
+        <thead><tr><th>Code</th><th>Title</th><th>Programme</th><th class="text-center">Level</th><th class="text-center">Type</th><th class="text-center">Credits</th><th class="text-center">Actions</th></tr></thead>
+        <tbody>{% for course in courses %}<tr>
+          <td><span class="badge bg-light text-dark border">{{ course.code }}</span></td><td class="fw-semibold">{{ course.title }}</td><td>{{ course.programme.first.name|default:"—" }}</td><td class="text-center">{{ course.level|default:"—" }}</td><td class="text-center">{{ course.get_course_type_display|default:"—" }}</td><td class="text-center">{{ course.credit_units }}</td><td class="text-center"><a href="{% url 'academics:course_detail' course.pk %}" class="allocation-inline-action"><i class="bi bi-eye"></i> View</a></td>
+        </tr>{% endfor %}</tbody>
+      </table></div>
+      {% else %}<div class="profile-empty-state"><i class="bi bi-book"></i>No courses found in this department.</div>{% endif %}
+    </div>
+
+    {% elif active_tab == 'staff' %}
+    <div class="section-card">
+      <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom"><h6 class="mb-0">Department Staff</h6><span class="text-muted">{{ total_staff }} total</span></div>
+      {% if department.head_of_department %}
+      <div class="department-person-row">
+        <div class="department-person-icon"><i class="bi bi-person-badge"></i></div>
+        <div><div class="department-person-name">{{ department.head_of_department.get_full_name|default:department.head_of_department.username }}</div><div class="department-person-meta">Head of Department · {{ department.head_of_department.email|default:"No email provided" }}</div></div>
+      </div>
+      {% endif %}
+      {% if staff_members %}
+      <div class="table-responsive"><table class="table table-hover">
+        <thead><tr><th>Staff ID</th><th>Name</th><th>Type</th><th>Rank</th><th>Email</th><th class="text-center">Actions</th></tr></thead>
+        <tbody>{% for staff_member in staff_members %}<tr>
+          <td><span class="badge bg-light text-dark border">{{ staff_member.staff_id }}</span></td><td class="fw-semibold">{{ staff_member.user.get_full_name|default:staff_member.user.username }}</td><td>{{ staff_member.get_staff_type_display }}</td><td>{{ staff_member.get_rank_display|default:"—" }}</td><td>{{ staff_member.user.email|default:"—" }}</td><td class="text-center"><a href="{% url 'staff:staff_detail' staff_member.pk %}" class="allocation-inline-action"><i class="bi bi-eye"></i> View</a></td>
+        </tr>{% endfor %}</tbody>
+      </table></div>
+      {% else %}<div class="profile-empty-state"><i class="bi bi-people"></i>No staff members are assigned to this department.</div>{% endif %}
+    </div>
+
+    {% elif active_tab == 'students' %}
+    <div class="section-card">
+      <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom"><h6 class="mb-0">Department Students</h6><span class="text-muted">{{ total_students }} total · {{ active_student_count }} active · {{ graduated_student_count }} graduated</span></div>
+      {% if department_students %}
+      <div class="table-responsive"><table class="table table-hover">
+        <thead><tr><th>Student ID</th><th>Name</th><th>Programme</th><th class="text-center">Intake</th><th class="text-center">Schedule</th><th class="text-center">Status</th><th class="text-center">Actions</th></tr></thead>
+        <tbody>{% for student in department_students %}<tr>
+          <td><span class="badge bg-light text-dark border">{{ student.student_id }}</span></td><td class="fw-semibold">{{ student.user.get_full_name|default:student.user.username }}</td><td>{{ student.programme.name }}</td><td class="text-center">{{ student.intake.name|default:"—" }}</td><td class="text-center">{{ student.programme.get_schedule_display }}</td><td class="text-center">{{ student.get_status_display }}</td><td class="text-center"><a href="{% url 'students:student_detail' student.pk %}" class="allocation-inline-action"><i class="bi bi-eye"></i> View</a></td>
+        </tr>{% endfor %}</tbody>
+      </table></div>
+      {% else %}<div class="profile-empty-state"><i class="bi bi-mortarboard"></i>No students are enrolled in this department.</div>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+</main>
+
+<aside class="department-detail-aside">
+  <section class="department-side-card">
+    <h2 class="department-side-title"><i class="bi bi-lightning-charge me-1"></i>Quick Actions</h2>
+    <div class="department-side-body department-side-actions">
+      <a class="department-side-action" href="?tab=programmes"><i class="bi bi-journal-bookmark"></i>Programmes</a>
+      <a class="department-side-action" href="?tab=courses"><i class="bi bi-book"></i>Courses</a>
+      <a class="department-side-action" href="?tab=staff"><i class="bi bi-people"></i>Staff</a>
+      <a class="department-side-action" href="?tab=students"><i class="bi bi-mortarboard"></i>Students</a>
+      {% if request.user.role == 'admin' or request.user.role == 'registrar' or request.user.is_superuser %}<a class="department-side-action" href="{% url 'academics:department_edit' department.pk %}"><i class="bi bi-pencil-square"></i>Edit</a>{% endif %}
+      <button type="button" class="department-side-action" onclick="window.print()"><i class="bi bi-printer"></i>Print</button>
+    </div>
+  </section>
+
+  <section class="department-side-card">
+    <h2 class="department-side-title"><i class="bi bi-diagram-3 me-1"></i>Department Status</h2>
+    <div class="department-side-body">
+      <div class="department-side-row"><span>Status</span><strong>{% if department.is_active %}Active{% else %}Inactive{% endif %}</strong></div>
+      <div class="department-side-row"><span>Code</span><strong>{{ department.code }}</strong></div>
+      <div class="department-side-row"><span>Faculty</span><strong>{{ department.faculty.name|default:"—" }}</strong></div>
+      <div class="department-side-row"><span>Programmes</span><strong>{{ total_programmes }}</strong></div>
+      <div class="department-side-row"><span>Courses</span><strong>{{ total_courses }}</strong></div>
+      <div class="department-side-row"><span>Students</span><strong>{{ total_students }}</strong></div>
+      <div class="department-side-row"><span>Staff</span><strong>{{ total_staff }}</strong></div>
+    </div>
+  </section>
+
+  <section class="department-side-card">
+    <h2 class="department-side-title d-flex justify-content-between align-items-center"><span><i class="bi bi-journal-bookmark me-1"></i>Programmes</span><a href="?tab=programmes" class="small text-decoration-none">View all</a></h2>
+    <div class="department-side-body">
+      {% for prog in programmes|slice:":5" %}<a href="{% url 'academics:programme_detail' prog.pk %}" class="department-side-document"><span><i class="bi bi-journal-bookmark me-1"></i>{{ prog.name }}</span><i class="bi bi-chevron-right" aria-label="Open {{ prog.name }}"></i></a>{% empty %}<span class="text-muted small">No programmes assigned.</span>{% endfor %}
+    </div>
+  </section>
+</aside>
+</div>
+
+{% endblock %}

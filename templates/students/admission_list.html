@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}Admissions{% endblock %}
+
+{% block content %}
+<div class="module-directory-page">
+
+    <div class="module-heading">
+        <div>
+            <div class="module-breadcrumb"><a href="{% url 'dashboard' %}">Home</a> <i class="bi bi-chevron-right"></i> Students <i class="bi bi-chevron-right"></i> Admissions</div>
+            <h1 class="page-title"><i class="bi bi-file-earmark-text me-1"></i>Admissions</h1>
+            <p class="text-muted mb-0">Review, accept, waitlist, and reject admission applications.</p>
+        </div>
+    </div>
+
+    <div class="module-layout">
+        <main>
+            {% if directory_stats %}
+            <section class="module-stat-grid" aria-label="Admission totals">
+                {% for s in directory_stats %}
+                <div class="module-stat {{ s.color }}"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi {{ s.icon }}"></i></span>{{ s.label }}</div><div class="module-stat-value">{{ s.value }}</div><div class="module-stat-note">{{ s.note }}</div></div>
+                {% endfor %}
+            </section>
+            {% endif %}
+
+            <section class="module-panel module-filter-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-funnel me-1"></i>Find Applications</h2><span class="text-muted" style="font-size:.6rem;">Search and refine the directory</span></div>
+                <div class="module-panel-body">
+                    <form method="get" class="module-filter-grid" style="grid-template-columns: minmax(160px, 1.5fr) minmax(110px, 1fr) auto;">
+                        <div>
+                            <label class="form-label">Name or email</label>
+                            <input type="text" name="search" class="form-control" placeholder="Search applications..." value="{{ search }}">
+                        </div>
+                        <div>
+                            <label class="form-label">Status</label>
+                            <select name="status" class="form-select">
+                                <option value="">All Statuses</option>
+                                {% for val, label in statuses %}
+                                <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="module-filter-actions">
+                            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search me-1"></i>Search</button>
+                            <a href="{% url 'students:admission_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-x-circle me-1"></i>Reset</a>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <section class="module-panel">
+                <div class="module-panel-heading">
+                    <h2><i class="bi bi-list-ul me-1"></i>Application Directory</h2>
+                    {% include "includes/per_page_selector.html" %}
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Applicant</th>
+                                <th>Programme</th>
+                                <th>Session</th>
+                                <th>Applied</th>
+                                <th>Status</th>
+                                <th>Reviewed By</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for app in applications %}
+                            <tr>
+                                <td>
+                                    <div class="fw-medium">{{ app.first_name }} {{ app.last_name }}</div>
+                                    <small class="text-muted">{{ app.email }}</small>
+                                </td>
+                                <td><small>{{ app.programme_applied.name|default:"—" }}</small></td>
+                                <td>{{ app.session.name|default:"—" }}</td>
+                                <td>{{ app.application_date|date:"M d, Y" }}</td>
+                                <td>
+                                    {% if app.status == 'accepted' %}
+                                    <span class="badge bg-success badge-role">Accepted</span>
+                                    {% elif app.status == 'rejected' %}
+                                    <span class="badge bg-danger badge-role">Rejected</span>
+                                    {% elif app.status == 'waitlisted' %}
+                                    <span class="badge bg-warning text-dark badge-role">Waitlisted</span>
+                                    {% elif app.status == 'under_review' %}
+                                    <span class="badge bg-info badge-role">Under Review</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary badge-role">Submitted</span>
+                                    {% endif %}
+                                </td>
+                                <td><small>{% if app.reviewed_by %}{{ app.reviewed_by.get_full_name }}{% else %}—{% endif %}</small></td>
+                                <td class="text-end">
+                                    <a href="{% url 'students:admission_review' app.pk %}" class="btn btn-sm btn-outline-primary" title="Review Application"><i class="bi bi-eye"></i></a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="7" class="text-center text-muted py-4">No applications found.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% include "includes/list_pagination_footer.html" %}
+            </section>
+        </main>
+
+        <aside class="module-aside">
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-lightning-charge me-1"></i>Quick Actions</h2></div>
+                <div class="module-panel-body">
+                    <div class="quick-actions-grid">
+                        <button type="button" class="quick-action" style="background:#fff;border:1px solid #edf1f5;cursor:pointer;" onclick="window.print()"><i class="bi bi-printer"></i>Print List</button>
+                        
+                        <button type="button" class="quick-action" style="background:#fff;border:1px solid #edf1f5;cursor:pointer;" onclick="exportTableToCSV('export.csv')"><i class="bi bi-download"></i>Export List</button>
+                        
+                        <a class="quick-action" href="{% url 'students:student_list' %}"><i class="bi bi-people"></i>Students</a>
+                        <a class="quick-action" href="{% url 'students:student_create' %}"><i class="bi bi-person-plus"></i>Add Student</a>
+                        <a class="quick-action" href="{% url 'academics:programme_list' %}"><i class="bi bi-diagram-3"></i>Programmes</a>
+                        <a class="quick-action" href="{% url 'academics:intake_list' %}"><i class="bi bi-calendar3"></i>Intakes</a>
+                    </div>
+                </div>
+            </section>
+            {% if page_obj %}
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-bar-chart me-1"></i>Admission Summary</h2></div>
+                <div class="module-panel-body">
+                    <div class="d-flex justify-content-between align-items-center py-1 border-bottom"><span class="text-muted">Total Records</span><strong>{{ page_obj.paginator.count }}</strong></div>
+                    <div class="d-flex justify-content-between align-items-center py-1"><span class="text-muted">Page</span><strong>{{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</strong></div>
+                </div>
+            </section>
+            {% endif %}
+            {% if recent_items %}
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-clock-history me-1"></i>Recently Added</h2></div>
+                <div class="module-panel-body">
+                    {% for item in recent_items %}
+                    <div class="d-flex align-items-center gap-2 py-1 {% if not forloop.last %}border-bottom{% endif %}">
+                        <i class="bi bi-file-earmark-text text-muted"></i>
+                        <span class="text-truncate" style="font-size:.68rem;">{{ item }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endif %}
+        </aside>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,607 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Programmes{% endblock %}
+
+{% block extra_css %}
+<style>
+    .programme-directory { color: #25364a; }
+    .programmes-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 1rem; }
+    .programmes-heading .page-title { margin-bottom: .15rem; }
+    .programmes-breadcrumb { color: #8a98a9; font-size: .72rem; }
+    .programmes-layout { display: grid; grid-template-columns: minmax(0, 1fr) 235px; gap: .8rem; align-items: start; }
+    .programme-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; margin-bottom: .7rem; }
+    .programme-stat, .programme-panel { border: 1px solid #e7edf3; border-radius: .65rem; background: #fff; box-shadow: 0 3px 12px rgba(20,45,70,.035); }
+    .programme-stat { min-height: 82px; padding: .55rem .65rem; }
+    .programme-stat-label { display: flex; align-items: center; gap: .35rem; margin-bottom: .35rem; color: #8794a3; font-size: .61rem; font-weight: 650; }
+    .programme-stat-label i { display: inline-flex; width: 23px; height: 23px; align-items: center; justify-content: center; border-radius: 50%; background: #eaf1fb; color: #326eb5; font-size: .72rem; }
+    .programme-stat-value { color: #223449; font-size: 1.08rem; font-weight: 750; line-height: 1.1; }
+    .programme-stat-note { margin-top: .18rem; color: #9aa6b2; font-size: .57rem; }
+    .programme-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .58rem .75rem; border-bottom: 1px solid #edf1f5; }
+    .programme-panel-heading h2 { margin: 0; color: #2d4055; font-size: .76rem; font-weight: 700; }
+    .programme-panel-body { padding: .65rem .75rem; }
+    .programme-filter-panel .programme-panel-heading { padding: .52rem .7rem; }
+    .programme-filter-panel .programme-panel-body { padding: .55rem .65rem; }
+    .programme-filter-grid { display: grid; grid-template-columns: minmax(155px, 1.5fr) repeat(3, minmax(100px, 1fr)); gap: .4rem .45rem; align-items: end; }
+    .programme-filter-grid > div { min-width: 0; }
+    .programme-filter-grid .form-label { margin-bottom: .15rem; font-size: .6rem; text-transform: none; letter-spacing: 0; }
+    .programme-filter-grid .form-control, .programme-filter-grid .form-select { min-height: 31px; padding: .22rem .5rem; border-radius: .35rem; font-size: .68rem; }
+    .programme-table-wrap { overflow-x: auto; }
+    .programme-table { width: 100%; min-width: 900px; table-layout: fixed; margin: 0; }
+    .programme-table thead th { padding: .58rem .5rem; border-bottom: 1px solid #e9eef3; background: #f9fbfd; color: #8190a0; font-size: .59rem; font-weight: 700; text-transform: uppercase; letter-spacing: .025em; white-space: nowrap; }
+    .programme-table th:nth-child(1), .programme-table td:nth-child(1) { width: 21%; }
+    .programme-table th:nth-child(2), .programme-table td:nth-child(2) { width: 18%; }
+    .programme-table th:nth-child(3), .programme-table td:nth-child(3) { width: 14%; }
+    .programme-table th:nth-child(4), .programme-table td:nth-child(4) { width: 10%; }
+    .programme-table th:nth-child(5), .programme-table td:nth-child(5) { width: 10%; }
+    .programme-table th:nth-child(6), .programme-table td:nth-child(6) { width: 8%; text-align: center; }
+    .programme-table th:nth-child(7), .programme-table td:nth-child(7) { width: 8%; }
+    .programme-table th:nth-child(8), .programme-table td:nth-child(8) { width: 11%; }
+    .programme-table tbody td { overflow: hidden; padding: .52rem .5rem; border-color: #f0f3f6; color: #46576a; font-size: .65rem; vertical-align: middle; text-overflow: ellipsis; white-space: nowrap; }
+    .programme-table tbody tr:hover { background: #fbfdff; }
+    .programme-primary { display: block; overflow: hidden; color: #2c3d51; font-size: .66rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+    .programme-secondary { display: block; overflow: hidden; color: #96a1ad; font-size: .59rem; text-overflow: ellipsis; white-space: nowrap; }
+    .programme-status { display: inline-flex; align-items: center; gap: .25rem; padding: .22rem .4rem; border-radius: 999px; font-size: .58rem; font-weight: 650; }
+    .programme-status::before { width: 5px; height: 5px; border-radius: 50%; background: currentColor; content: ""; }
+    .programme-status.active { background: #e8f7ee; color: #258452; }
+    .programme-status.inactive { background: #f0f2f5; color: #718092; }
+    .programme-actions { display: flex; justify-content: flex-end; gap: .18rem; white-space: nowrap; }
+    .programme-actions .btn { display: inline-flex; width: 25px; height: 27px; align-items: center; justify-content: center; padding: 0; border: 1px solid #e4eaf0; border-radius: .4rem; color: #63758a; }
+    .programme-actions .btn:hover { background: #f5f9fd; color: #1e5b9e; }
+    .programme-aside .programme-panel { margin-bottom: .7rem; }
+    .programme-quick-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+    .programme-quick-action { display: flex; min-height: 58px; flex-direction: column; align-items: center; justify-content: center; gap: .22rem; border: 1px solid #edf1f5; border-radius: .5rem; color: #5f7084; font-size: .59rem; font-weight: 600; text-align: center; }
+    .programme-quick-action:hover { background: #f8fbff; color: #245b98; }
+    .programme-quick-action i { display: inline-flex; width: 23px; height: 23px; align-items: center; justify-content: center; border-radius: .38rem; background: #eaf1fb; color: #326eb5; font-size: .73rem; }
+    .programme-quick-action.primary i { background: #2458cb; color: #fff; }
+    .programme-summary-list, .programme-recent-list { display: grid; gap: .48rem; }
+    .programme-summary-item { display: flex; align-items: center; justify-content: space-between; gap: .45rem; color: #718094; font-size: .64rem; }
+    .programme-summary-item strong { color: #34485f; }
+    .programme-recent-item { display: flex; align-items: center; gap: .45rem; }
+    .programme-mini-icon { display: inline-flex; width: 26px; height: 26px; flex: 0 0 26px; align-items: center; justify-content: center; border-radius: .45rem; background: #edf3fb; color: #4775aa; font-size: .7rem; }
+    .programme-mini-copy { min-width: 0; flex: 1; }
+    .programme-mini-name, .programme-mini-note { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .programme-mini-name { color: #47596e; font-size: .62rem; font-weight: 700; }
+    .programme-mini-note { color: #9aa5b1; font-size: .57rem; }
+    .programme-table-footer { display: flex; align-items: center; justify-content: space-between; gap: .7rem; padding: .58rem .75rem; border-top: 1px solid #edf1f5; color: #8995a3; font-size: .63rem; }
+    .programme-table-footer .page-link { padding: .25rem .5rem; border-color: #e8edf2; color: #52677f; font-size: .65rem; }
+    .programme-table-footer .page-item.active .page-link { border-color: #285bc4; background: #285bc4; color: #fff; }
+    .programme-empty { padding: 1.7rem .8rem !important; color: #97a2ae !important; text-align: center; }
+    @media (max-width: 1399.98px) { .programme-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 991.98px) { .programmes-layout { grid-template-columns: 1fr; } .programme-aside { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; } .programme-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 575.98px) { .programmes-heading { align-items: flex-start; flex-direction: column; } .programme-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .programme-aside { grid-template-columns: 1fr; } .programme-filter-grid { grid-template-columns: 1fr; } .programme-table-footer { align-items: flex-start; flex-direction: column; } }
+    @media print { .programme-aside, .programme-heading-actions, .programme-filter-panel, .programme-actions, .programme-table-footer, .sidebar, .navbar { display: none !important; } .programmes-layout { display: block; } }
+    .programme-directory { color: #4d5e72; font-size: .61rem; }
+    .programmes-heading { align-items: flex-end; gap: 12px; margin-bottom: 8px; }
+    .programmes-heading .page-title { margin-bottom: 1px; color: #253b52; font-size: 1.1rem; font-weight: 750; }
+    .programmes-heading .page-title i { color: #1e3a5f; font-size: .95rem; }
+    .programmes-heading p { margin-top: 1px !important; color: #8793a1 !important; font-size: .62rem; }
+    .programmes-breadcrumb { margin-bottom: 2px; color: #8793a1; font-size: .62rem; }
+    .programmes-breadcrumb i { font-size: .52rem; }
+    .programmes-layout { grid-template-columns: minmax(0, 1fr) minmax(190px, 250px); gap: 12px; }
+    .programme-stats { gap: 7px; margin-bottom: 10px; }
+    .programme-stat, .programme-panel { border-color: #e7edf3; border-radius: 8px; box-shadow: 0 3px 12px rgba(20,45,70,.03); }
+    .programme-stat { min-height: 64px; padding: 8px 9px; }
+    .programme-stat-label { gap: 4px; margin-bottom: 4px; color: #8793a1; font-size: .52rem; font-weight: 700; letter-spacing: .035em; line-height: 1.15; text-transform: uppercase; }
+    .programme-stat-label i { width: 20px; height: 20px; flex-basis: 20px; font-size: .62rem; }
+    .programme-stat-value { color: #2d4055; font-size: .95rem; }
+    .programme-stat-note { margin-top: 2px; color: #96a1ae; font-size: .52rem; }
+    .programme-panel-heading { padding: 8px 10px; }
+    .programme-panel-heading h2 { font-size: .75rem; }
+    .programme-panel-body { padding: 8px 10px; }
+    .programme-filter-grid .form-label { margin-bottom: 2px; color: #8793a1; font-size: .52rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+    .programme-filter-grid .form-control, .programme-filter-grid .form-select { height: 28px; min-height: 28px; padding: 3px 7px; border: 1px solid #dbe4ec; border-radius: 5px; color: #405269; font-size: .62rem; }
+    .programme-filter-grid .btn { height: 28px; padding: 3px 8px; font-size: .6rem; font-weight: 650; }
+    .programme-table thead th { padding: 7px 6px; color: #8190a0; font-size: .56rem; letter-spacing: .035em; }
+    .programme-table tbody td { padding: 7px 6px; color: #4d5e72; font-size: .61rem; }
+    .programme-primary { font-size: .63rem; }
+    .programme-secondary { font-size: .55rem; }
+    .programme-status { padding: 2px 6px; font-size: .53rem; }
+    .programme-panel-heading .form-select { height: 28px; min-height: 28px; padding: 3px 25px 3px 7px; font-size: .62rem; }
+    .programme-quick-grid { gap: 5px; }
+    .programme-quick-action { min-height: 54px; gap: 4px; border-radius: 6px; font-size: .56rem; }
+    .programme-quick-action i { width: 22px; height: 22px; font-size: .72rem; }
+    .programme-summary-item { padding: 5px 0; border-bottom: 1px solid #f0f3f6; font-size: .62rem; }
+    .programme-summary-item:last-child { border-bottom: 0; }
+    .programme-mini-icon { width: 24px; height: 24px; flex-basis: 24px; border-radius: 50%; font-size: .58rem; }
+    .programme-mini-name { font-size: .6rem; }
+    .programme-mini-note { font-size: .53rem; }
+    .programme-table-footer { padding: 8px 10px; font-size: .6rem; }
+    .programme-table-footer .page-link { padding: 2px 7px; font-size: .58rem; }
+    .programme-table-footer .page-item.active .page-link { border-color: #1e3a5f; background: #1e3a5f; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="module-directory-page">
+<div class="programme-directory">
+    <div class="programmes-heading">
+        <div>
+            <div class="programmes-breadcrumb"><a href="{% url 'dashboard' %}">Home</a> <i class="bi bi-chevron-right"></i> Academics <i class="bi bi-chevron-right"></i> Programmes</div>
+            <h1 class="page-title"><i class="bi bi-journal-bookmark me-1"></i>Programmes</h1>
+            <p class="text-muted mb-0">Manage academic programmes, coordinators, and course offerings.</p>
+        </div>
+        {% if can_manage_programmes %}
+        <div class="programme-heading-actions">
+            <a href="{% url 'academics:programme_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>Add Programme</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="programmes-layout">
+        <main>
+            <section class="programme-stats" aria-label="Programme totals">
+                <div class="programme-stat"><div class="programme-stat-label"><i class="bi bi-journal-bookmark"></i>Total Programmes</div><div class="programme-stat-value">{{ summary.total|default:0 }}</div><div class="programme-stat-note">In your access scope</div></div>
+                <div class="programme-stat"><div class="programme-stat-label"><i class="bi bi-check-circle"></i>Active</div><div class="programme-stat-value">{{ summary.active|default:0 }}</div><div class="programme-stat-note">Currently offered</div></div>
+                <div class="programme-stat"><div class="programme-stat-label"><i class="bi bi-pause-circle"></i>Inactive</div><div class="programme-stat-value">{{ summary.inactive|default:0 }}</div><div class="programme-stat-note">Not currently offered</div></div>
+                <div class="programme-stat"><div class="programme-stat-label"><i class="bi bi-book"></i>Courses</div><div class="programme-stat-value">{{ course_count|default:0 }}</div><div class="programme-stat-note">Distinct linked courses</div></div>
+                <div class="programme-stat"><div class="programme-stat-label"><i class="bi bi-award"></i>Total Credits</div><div class="programme-stat-value">{{ summary.credits|default:0 }}</div><div class="programme-stat-note">Programme requirements</div></div>
+            </section>
+
+            <section class="programme-panel programme-filter-panel mb-3">
+                <div class="programme-panel-heading"><h2><i class="bi bi-funnel me-1"></i>Find Programmes</h2><span class="text-muted small">Search and refine the directory</span></div>
+                <div class="programme-panel-body">
+                    <form method="get" class="programme-filter-grid">
+                        <div>
+                            <label for="programme-search" class="form-label">Code, name, or department</label>
+                            <input id="programme-search" type="search" name="search" class="form-control form-control-sm" value="{{ search }}" placeholder="Search programmes">
+                        </div>
+                        <div>
+                            <label for="programme-faculty" class="form-label">Faculty</label>
+                            <select id="programme-faculty" name="faculty" class="form-select form-select-sm">
+                                <option value="">All faculties</option>
+                                {% for faculty in faculties %}<option value="{{ faculty.pk }}" {% if faculty_filter == faculty.pk|stringformat:"s" %}selected{% endif %}>{{ faculty.name }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="programme-department" class="form-label">Department</label>
+                            <select id="programme-department" name="department" class="form-select form-select-sm">
+                                <option value="">All departments</option>
+                                {% for department in departments %}<option value="{{ department.pk }}" {% if department_filter == department.pk|stringformat:"s" %}selected{% endif %}>{{ department.name }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="programme-coordinator" class="form-label">Coordinator</label>
+                            <select id="programme-coordinator" name="coordinator" class="form-select form-select-sm">
+                                <option value="">All coordinators</option>
+                                {% for coordinator in coordinators %}<option value="{{ coordinator.pk }}" {% if coordinator_filter == coordinator.pk|stringformat:"s" %}selected{% endif %}>{{ coordinator.get_full_name|default:coordinator.username }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="programme-level" class="form-label">Level</label>
+                            <select id="programme-level" name="level" class="form-select form-select-sm">
+                                <option value="">All levels</option>
+                                {% for level in levels %}<option value="{{ level.pk }}" {% if level_filter == level.pk|stringformat:"s" %}selected{% endif %}>{{ level.name }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="programme-schedule" class="form-label">Schedule</label>
+                            <select id="programme-schedule" name="schedule" class="form-select form-select-sm">
+                                <option value="">All schedules</option>
+                                {% for value, label in schedules %}<option value="{{ value }}" {% if schedule_filter == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="programme-status" class="form-label">Status</label>
+                            <select id="programme-status" name="status" class="form-select form-select-sm">
+                                <option value="">All statuses</option>
+                                <option value="active" {% if status_filter == "active" %}selected{% endif %}>Active</option>
+                                <option value="inactive" {% if status_filter == "inactive" %}selected{% endif %}>Inactive</option>
+                            </select>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search me-1"></i>Search</button>
+                            <a href="{% url 'academics:programme_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</a>
+                        </div>
+                        <input type="hidden" name="per_page" value="{{ per_page }}">
+                    </form>
+                </div>
+            </section>
+
+            <section class="programme-panel">
+                <div class="programme-panel-heading">
+                    <h2><i class="bi bi-list-ul me-1"></i>Programme Directory</h2>
+                    <form method="get" class="d-flex align-items-center gap-2">
+                        {% if search %}<input type="hidden" name="search" value="{{ search }}">{% endif %}
+                        {% if faculty_filter %}<input type="hidden" name="faculty" value="{{ faculty_filter }}">{% endif %}
+                        {% if department_filter %}<input type="hidden" name="department" value="{{ department_filter }}">{% endif %}
+                        {% if coordinator_filter %}<input type="hidden" name="coordinator" value="{{ coordinator_filter }}">{% endif %}
+                        {% if level_filter %}<input type="hidden" name="level" value="{{ level_filter }}">{% endif %}
+                        {% if schedule_filter %}<input type="hidden" name="schedule" value="{{ schedule_filter }}">{% endif %}
+                        {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+                        <label for="programme-per-page" class="text-muted small">Show</label>
+                        <select id="programme-per-page" name="per_page" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="7" {% if per_page == "7" %}selected{% endif %}>7</option>
+                            <option value="10" {% if per_page == "10" %}selected{% endif %}>10</option>
+                            <option value="25" {% if per_page == "25" %}selected{% endif %}>25</option>
+                            <option value="50" {% if per_page == "50" %}selected{% endif %}>50</option>
+                            <option value="100" {% if per_page == "100" %}selected{% endif %}>100</option>
+                        </select>
+                        <span class="text-muted small">entries</span>
+                    </form>
+                </div>
+                <div class="programme-table-wrap">
+                    <table class="table programme-table">
+                        <thead><tr><th>Programme</th><th>Department / Faculty</th><th>Coordinator</th><th>Level</th><th>Duration / Credits</th><th>Courses</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+                        <tbody>
+                            {% for programme in programmes %}
+                            <tr>
+                                <td><span class="programme-primary">{{ programme.code }}</span><a href="{% url 'academics:programme_detail' programme.pk %}" class="programme-secondary text-decoration-none">{{ programme.name }}</a></td>
+                                <td><span class="programme-primary">{{ programme.department.name }}</span><span class="programme-secondary">{{ programme.department.faculty.name }}</span></td>
+                                <td>{% if programme.coordinator %}<span class="programme-primary">{{ programme.coordinator.get_full_name|default:programme.coordinator.username }}</span>{% else %}<span class="programme-secondary">Not assigned</span>{% endif %}</td>
+                                <td>{{ programme.level.name }}</td>
+                                <td><span class="programme-primary">{{ programme.duration_years }} years</span><span class="programme-secondary">{{ programme.total_credits }} credits</span></td>
+                                <td><span class="badge bg-light text-dark border">{{ programme.course_count }}</span></td>
+                                <td><span class="programme-status {% if programme.is_active %}active{% else %}inactive{% endif %}">{% if programme.is_active %}Active{% else %}Inactive{% endif %}</span></td>
+                                <td>
+                                    <div class="programme-actions">
+                                        <a href="{% url 'academics:programme_detail' programme.pk %}" class="btn" title="View programme" aria-label="View {{ programme.name }}"><i class="bi bi-eye"></i></a>
+                                        <a href="{% url 'academics:programme_courses' programme.pk %}" class="btn" title="View courses" aria-label="Courses for {{ programme.name }}"><i class="bi bi-book"></i></a>
+                                        {% if can_manage_programmes %}
+                                        <button type="button" class="btn edit-programme-btn" data-bs-toggle="modal" data-bs-target="#editProgrammeModal" data-url="{% url 'academics:programme_edit' programme.pk %}" data-id="{{ programme.pk }}" data-name="{{ programme.name }}" title="Edit programme" aria-label="Edit {{ programme.name }}"><i class="bi bi-pencil"></i></button>
+                                        <a href="{% url 'academics:programme_delete' programme.pk %}" class="btn" title="Delete programme" aria-label="Delete {{ programme.name }}"><i class="bi bi-trash"></i></a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}<tr><td colspan="8" class="programme-empty"><i class="bi bi-journal-bookmark d-block fs-4 mb-2"></i>No programmes match these filters.</td></tr>{% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="programme-table-footer">
+                    <span>Showing {{ page_obj.start_index|default:0 }}–{{ page_obj.end_index|default:0 }} of {{ page_obj.paginator.count }} programmes</span>
+                    {% if page_obj.paginator.num_pages > 1 %}
+                    <nav aria-label="Programme pages">
+                        <ul class="pagination pagination-sm mb-0">
+                            <li class="page-item {% if not page_obj.has_previous %}disabled{% endif %}"><a class="page-link" href="?{% if query_params %}{{ query_params }}&amp;{% endif %}per_page={{ per_page }}&amp;page={% if page_obj.has_previous %}{{ page_obj.previous_page_number }}{% else %}1{% endif %}">Previous</a></li>
+                            <li class="page-item active"><span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+                            <li class="page-item {% if not page_obj.has_next %}disabled{% endif %}"><a class="page-link" href="?{% if query_params %}{{ query_params }}&amp;{% endif %}per_page={{ per_page }}&amp;page={% if page_obj.has_next %}{{ page_obj.next_page_number }}{% else %}{{ page_obj.paginator.num_pages }}{% endif %}">Next</a></li>
+                        </ul>
+                    </nav>
+                    {% endif %}
+                </div>
+            </section>
+        </main>
+
+        <aside class="programme-aside">
+            <section class="programme-panel">
+                <div class="programme-panel-heading"><h2><i class="bi bi-lightning-charge me-1"></i>Quick Actions</h2></div>
+                <div class="programme-panel-body programme-quick-grid">
+                    {% if can_manage_programmes %}
+                    <a class="programme-quick-action primary" href="{% url 'academics:programme_create' %}"><i class="bi bi-plus-circle"></i>Add Programme</a>
+                    <a class="programme-quick-action" href="{% url 'academics:add_existing_course_to_programme' %}"><i class="bi bi-link-45deg"></i>Link Course</a>
+                    {% endif %}
+                    <a class="programme-quick-action" href="{% url 'academics:course_list' %}"><i class="bi bi-book"></i>Courses</a>
+                    <a class="programme-quick-action" href="{% url 'academics:department_list' %}"><i class="bi bi-building"></i>Departments</a>
+                </div>
+            </section>
+            <section class="programme-panel">
+                <div class="programme-panel-heading"><h2><i class="bi bi-bar-chart-line me-1"></i>Programme Summary</h2></div>
+                <div class="programme-panel-body programme-summary-list">
+                    <div class="programme-summary-item"><span><i class="bi bi-journal-bookmark me-1"></i>Programmes</span><strong>{{ summary.total|default:0 }}</strong></div>
+                    <div class="programme-summary-item"><span><i class="bi bi-building me-1"></i>Departments</span><strong>{{ department_count|default:0 }}</strong></div>
+                    <div class="programme-summary-item"><span><i class="bi bi-diagram-3 me-1"></i>Faculties</span><strong>{{ faculty_count|default:0 }}</strong></div>
+                    <div class="programme-summary-item"><span><i class="bi bi-person-exclamation me-1"></i>Without coordinator</span><strong>{{ summary.unassigned|default:0 }}</strong></div>
+                </div>
+            </section>
+            <section class="programme-panel">
+                <div class="programme-panel-heading"><h2><i class="bi bi-clock-history me-1"></i>Recently Added</h2></div>
+                <div class="programme-panel-body programme-recent-list">
+                    {% for programme in recent_programmes %}
+                    <div class="programme-recent-item"><span class="programme-mini-icon"><i class="bi bi-journal-text"></i></span><span class="programme-mini-copy"><span class="programme-mini-name">{{ programme.name }}</span><span class="programme-mini-note">{{ programme.code }} · {{ programme.created_at|date:"M j, Y" }}</span></span></div>
+                    {% empty %}<div class="text-muted small">No programmes have been added yet.</div>{% endfor %}
+                </div>
+            </section>
+        </aside>
+    </div>
+</div>
+<div class="d-none">
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1 class="page-title"><i class="bi bi-journal-bookmark me-2"></i>Academic Programmes</h1>
+        <p class="text-muted mb-0">Manage academic programmes and their associated courses</p>
+    </div>
+    {% if request.user.role in 'admin,registrar' or request.user.is_superuser %}
+    <div>
+        <div class="btn-group">
+            <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="bi bi-plus-circle me-1"></i>Add New
+            </button>
+            <ul class="dropdown-menu">
+                <li><a class="dropdown-item" href="{% url 'academics:programme_create' %}">
+                    <i class="bi bi-journal-bookmark me-2"></i>Add Programme
+                </a></li>
+                <li><a class="dropdown-item" href="{% url 'academics:course_create' %}">
+                    <i class="bi bi-book me-2"></i>Add Course
+                </a></li>
+                <li><a class="dropdown-item" href="{% url 'academics:department_create' %}">
+                    <i class="bi bi-building me-2"></i>Add Department
+                </a></li>
+                <li><a class="dropdown-item" href="{% url 'academics:faculty_create' %}">
+                    <i class="bi bi-university me-2"></i>Add Faculty
+                </a></li>
+                <li><a class="dropdown-item" href="{% url 'academics:session_create' %}">
+                    <i class="bi bi-calendar me-2"></i>Add Academic Session
+                </a></li>
+                <li><a class="dropdown-item" href="{% url 'academics:study_level_create' %}">
+                    <i class="bi bi-layers me-2"></i>Add Study Level
+                </a></li>
+                <li><a class="dropdown-item" href="{% url 'academics:intake_create' %}">
+                    <i class="bi bi-people me-2"></i>Add Intake
+                </a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item" href="{% url 'academics:add_existing_course_to_programme' %}">
+                    <i class="bi bi-link-45deg me-2"></i>Add Existing Course to Programme
+                </a></li>
+            </ul>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="row mb-3 g-2">
+            <div class="col-md-3">
+                <input type="text" class="form-control" id="programmeSearch" placeholder="Search programmes...">
+            </div>
+            <div class="col-md-2">
+                <select class="form-select" id="facultyFilter">
+                    <option value="">All Faculties</option>
+                    {% for faculty in faculties %}
+                    <option value="{{ faculty.id }}">{{ faculty.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select class="form-select" id="departmentFilter">
+                    <option value="">All Departments</option>
+                    {% for department in departments %}
+                    <option value="{{ department.id }}">{{ department.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select class="form-select" id="coordinatorFilter">
+                    <option value="">All Coordinators</option>
+                    {% for coordinator in coordinators %}
+                    <option value="{{ coordinator.id }}">{{ coordinator.get_full_name|default:coordinator.username }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 text-end">
+                <button class="btn btn-outline-secondary btn-sm" onclick="resetProgrammeFilters()">
+                    <i class="bi bi-arrow-clockwise me-1"></i>Reset Filters
+                </button>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>Programme Code</th>
+                        <th>Programme Name</th>
+                        <th>Department</th>
+                        <th>Coordinator</th>
+                        <th>Faculty</th>
+                        <th>Level</th>
+                        <th>Duration</th>
+                        <th>Courses</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for programme in programmes %}
+                    <tr data-name="{{ programme.name|lower }}" data-department="{{ programme.department.id }}" data-faculty="{{ programme.department.faculty.id }}" data-coordinator="{% if programme.coordinator_id %}{{ programme.coordinator_id }}{% endif %}">
+                        <td><span class="text-primary fw-bold">{{ programme.code }}</span></td>
+                        <td>
+                            <a href="{% url 'academics:programme_detail' programme.pk %}" class="text-decoration-none">
+                                {{ programme.name }}
+                            </a>
+                        </td>
+                        <td>{{ programme.department.name }}</td>
+                        <td>{% if programme.coordinator %}{{ programme.coordinator.get_full_name|default:programme.coordinator.username }}{% else %}Not assigned{% endif %}</td>
+                        <td>{{ programme.department.faculty.name }}</td>
+                        <td><span class="text-secondary">{{ programme.level.name }}</span></td>
+                        <td>{{ programme.duration_years }} years</td>
+                        <td>
+                            <span class="text-success fw-semibold">{{ programme.courses.count }}</span>
+                            <!-- {% if programme.courses.all %}
+                                <button type="button" class="btn btn-sm btn-outline-primary ms-2" data-url="{% url 'academics:programme_courses' programme.pk %}">
+                                    <i class="bi bi-list"></i> Manage
+                                </button>
+                            {% endif %} -->
+                        </td>
+                        <td>
+                            <span class="{% if programme.is_active %}text-success{% else %}text-secondary{% endif %}">
+                                <i class="bi bi-circle-fill" style="font-size: 8px;"></i> {% if programme.is_active %}Active{% else %}Inactive{% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            {% if request.user.role in 'admin,registrar' or request.user.is_superuser %}
+                            <button class="btn btn-sm btn-link text-warning me-1 p-0 edit-programme-btn"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#editProgrammeModal"
+                                    data-url="{% url 'academics:programme_edit' programme.pk %}"
+                                    data-id="{{ programme.pk }}"
+                                    data-name="{{ programme.name }}">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <a href="{% url 'academics:programme_delete' programme.pk %}" class="btn btn-sm btn-link text-danger me-1 p-0">
+                                <i class="bi bi-trash"></i>
+                            </a>
+                            <a href="{% url 'academics:programme_courses' programme.pk %}" class="btn btn-sm btn-link text-primary p-0" style="text-decoration: none;">
+                                <i class="bi bi-journal-bookmark"></i>Courses
+                            </a>
+                            {% else %}
+                            <a href="{% url 'academics:programme_courses' programme.pk %}" class="btn btn-sm btn-link text-primary p-0">
+                                <i class="bi bi-journal-bookmark"></i>Courses
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="10" class="text-center py-4">
+                            <i class="bi bi-journal-bookmark" style="font-size: 2.5rem;"></i>
+                            <p class="mt-2">No programmes found.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+</div>
+<script>
+const programmeSearch = document.getElementById('programmeSearch');
+const programmeFacultyFilter = document.getElementById('facultyFilter');
+const programmeDepartmentFilter = document.getElementById('departmentFilter');
+const programmeCoordinatorFilter = document.getElementById('coordinatorFilter');
+
+programmeSearch?.addEventListener('input', filterProgrammes);
+programmeFacultyFilter?.addEventListener('change', filterProgrammes);
+programmeDepartmentFilter?.addEventListener('change', filterProgrammes);
+programmeCoordinatorFilter?.addEventListener('change', filterProgrammes);
+
+function filterProgrammes() {
+    const searchTerm = programmeSearch.value.toLowerCase();
+    const facultyValue = programmeFacultyFilter.value;
+    const departmentValue = programmeDepartmentFilter.value;
+    const coordinatorValue = programmeCoordinatorFilter.value;
+
+    document.querySelectorAll('table tbody tr[data-name]').forEach(row => {
+        const name = row.dataset.name;
+        const faculty = row.dataset.faculty;
+        const department = row.dataset.department;
+        const coordinator = row.dataset.coordinator;
+
+        const matchesSearch = !searchTerm || name.includes(searchTerm);
+        const matchesFaculty = !facultyValue || faculty === facultyValue;
+        const matchesDepartment = !departmentValue || department === departmentValue;
+        const matchesCoordinator = !coordinatorValue || coordinator === coordinatorValue;
+
+        row.style.display = matchesSearch && matchesFaculty && matchesDepartment && matchesCoordinator ? '' : 'none';
+    });
+}
+
+function resetProgrammeFilters() {
+    programmeSearch.value = '';
+    programmeFacultyFilter.value = '';
+    programmeDepartmentFilter.value = '';
+    programmeCoordinatorFilter.value = '';
+    filterProgrammes();
+}
+
+/* {% if request.user.role in 'admin,registrar' or request.user.is_superuser %} */
+// Edit Programme Modal Handler
+let currentEditUrl = '';
+
+document.querySelectorAll('.edit-programme-btn').forEach(btn => {
+    btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        currentEditUrl = this.dataset.url;
+        const programmeId = this.dataset.id;
+        const programmeName = this.dataset.name;
+
+        // Update modal title
+        document.getElementById('editProgrammeModalLabel').innerHTML = '<i class="bi bi-pencil me-2 text-warning"></i>Edit: ' + programmeName;
+
+        // Load form content
+        const modalBody = document.getElementById('editProgrammeModalBody');
+        modalBody.innerHTML = '<div class="text-center py-4"><span class="spinner-border spinner-border-sm"></span> Loading...</div>';
+
+        fetch(currentEditUrl, {
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            modalBody.innerHTML = data.html;
+        })
+        .catch(error => {
+            modalBody.innerHTML = '<div class="alert alert-danger">Error loading form. Please try again.</div>';
+        });
+    });
+});
+
+document.getElementById('saveProgrammeBtn')?.addEventListener('click', function() {
+    const form = document.getElementById('editProgrammeForm');
+    const btn = document.getElementById('saveProgrammeBtn');
+    const originalText = btn.innerHTML;
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving...';
+
+    const formData = new FormData(form);
+
+    fetch(currentEditUrl, {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}',
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Close modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('editProgrammeModal'));
+            modal.hide();
+
+            // Show success message
+            alert(data.message);
+
+            // Reload page to show updated data
+            window.location.reload();
+        } else {
+            alert('Error updating programme. Please check the form.');
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred. Please try again.');
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+    });
+});
+/* {% endif %} */
+</script>
+
+{% if request.user.role in 'admin,registrar' or request.user.is_superuser %}
+<!-- Edit Programme Modal -->
+<div class="modal fade" id="editProgrammeModal" tabindex="-1" aria-labelledby="editProgrammeModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editProgrammeModalLabel">
+                    <i class="bi bi-pencil me-2 text-warning"></i>Edit Programme
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="editProgrammeModalBody">
+                <div class="text-center py-4">
+                    <span class="spinner-border spinner-border-sm"></span> Loading...
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary btn-sm" id="saveProgrammeBtn">
+                    <i class="bi bi-check-circle me-1"></i>Save Programme
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+
+</div>
+{% endblock %}

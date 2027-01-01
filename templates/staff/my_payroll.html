@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}My Payroll{% endblock %}
+{% block content %}
+<div class="module-directory-page">
+
+<div class="page-header"><h1 class="page-title">My Payroll</h1></div>
+<div class="card">
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead><tr><th>Month</th><th>Net Pay</th><th>Status</th><th>Payment Date</th></tr></thead>
+            <tbody>
+                {% for payroll in payrolls %}
+                <tr>
+                    <td>{{ payroll.month|date:"F Y" }}</td>
+                    <td>{{ payroll.net_pay|floatformat:2 }}</td>
+                    <td>{{ payroll.get_status_display }}</td>
+                    <td>{{ payroll.payment_date|default:"—" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" class="text-muted">No payroll records are available.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+</div>
+{% endblock %}

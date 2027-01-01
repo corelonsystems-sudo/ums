@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ intake.name }} — Intake Profile{% endblock %}
+{% block extra_css %}{% include "academics/includes/academic_detail_css.html" %}{% endblock %}
+
+{% block content %}
+<div class="academic-detail-page">
+<div class="academic-page-heading"><div><div class="academic-breadcrumb"><a href="{% url 'accounts:dashboard' %}">Dashboard</a> <span class="mx-1">&gt;</span> <a href="{% url 'academics:intake_list' %}">Intakes</a> <span class="mx-1">&gt;</span> <span>Intake Profile</span></div><h1>Intake Profile</h1></div></div>
+<div class="academic-layout">
+<main class="academic-main">
+  <div class="academic-profile-header">
+    <div class="academic-profile-main">
+      <div class="academic-identity">
+        <div class="d-flex gap-3 align-items-center"><div class="academic-avatar"><i class="bi bi-people"></i></div><div><h4 class="academic-name">{{ intake.name }}</h4><div class="academic-status-strip"><span class="academic-status-item status-active"><i class="bi bi-check-circle"></i><span>Intake</span></span><span class="academic-status-item"><i class="bi bi-hash"></i><span>{{ intake.code }}</span></span><span class="academic-status-item"><i class="bi bi-people"></i><span>{{ students|length }} student{{ students|length|pluralize }}</span></span></div></div></div>
+        <div class="academic-metadata-grid"><div><div class="academic-metadata-label"><i class="bi bi-hash"></i>Code</div><div class="academic-metadata-value">{{ intake.code }}</div></div><div><div class="academic-metadata-label"><i class="bi bi-card-text"></i>Name</div><div class="academic-metadata-value">{{ intake.name }}</div></div><div><div class="academic-metadata-label"><i class="bi bi-people"></i>Students</div><div class="academic-metadata-value">{{ students|length }}</div></div><div><div class="academic-metadata-label"><i class="bi bi-person-check"></i>Active</div><div class="academic-metadata-value">{{ active_student_count }}</div></div><div><div class="academic-metadata-label"><i class="bi bi-mortarboard"></i>Graduated</div><div class="academic-metadata-value">{{ graduated_student_count }}</div></div><div><div class="academic-metadata-label"><i class="bi bi-calendar2-plus"></i>Created</div><div class="academic-metadata-value">{{ intake.created_at|date:"M d, Y" }}</div></div></div>
+      </div>
+      <div class="academic-header-side">
+        <div class="academic-header-actions"><a href="{% url 'academics:intake_list' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Back to Intakes</a>{% if request.user.role == 'admin' or request.user.role == 'registrar' or request.user.is_superuser %}<a href="{% url 'academics:intake_edit' intake.pk %}" class="btn btn-primary"><i class="bi bi-pencil-square me-1"></i>Edit Intake</a>{% endif %}</div>
+        <div class="academic-id-card" aria-label="Intake identification card">
+          <div class="academic-id-card-label">INTAKE IDENTIFICATION</div>
+          <div class="academic-id-card-content">
+            {% if intake_qr_code %}<img class="academic-id-qr" src="data:image/png;base64,{{ intake_qr_code }}" alt="QR code for {{ intake.code }}">{% endif %}
+            <div class="academic-barcode-box"><div class="academic-barcode-visual" aria-hidden="true"></div><div class="academic-barcode-number">{{ intake.code }}</div></div>
+          </div>
+        </div>
+        <div class="academic-id-card-actions">
+          <button type="button" class="academic-card-action" onclick="window.print()"><i class="bi bi-printer"></i>Print</button>
+          <a class="academic-card-action" href="?tab=overview"><i class="bi bi-grid"></i>Overview</a>
+          <a class="academic-card-action" href="?tab=students"><i class="bi bi-mortarboard"></i>Students</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <ul class="nav nav-tabs mb-0"><li class="nav-item"><a class="nav-link {% if active_tab == 'overview' %}active{% endif %}" href="?tab=overview"><i class="bi bi-grid"></i>Overview</a></li><li class="nav-item"><a class="nav-link {% if active_tab == 'students' %}active{% endif %}" href="?tab=students"><i class="bi bi-mortarboard"></i>Students</a></li></ul>
+
+  {% if active_tab == 'overview' %}
+  <div class="academic-stat-grid">
+    <div class="academic-stat-card"><div class="academic-stat-value">{{ students|length }}</div><div class="academic-stat-label">Students</div></div>
+    <div class="academic-stat-card"><div class="academic-stat-value">{{ active_student_count }}</div><div class="academic-stat-label">Active</div></div>
+    <div class="academic-stat-card"><div class="academic-stat-value">{{ suspended_student_count }}</div><div class="academic-stat-label">Suspended</div></div>
+    <div class="academic-stat-card"><div class="academic-stat-value">{{ graduated_student_count }}</div><div class="academic-stat-label">Graduated</div></div>
+  </div>
+  <div class="academic-section-card"><h6>Intake Information</h6><div class="row g-3"><div class="col-sm-6"><div class="academic-info-label">Intake Code</div><div class="academic-info-value">{{ intake.code }}</div></div><div class="col-sm-6"><div class="academic-info-label">Intake Name</div><div class="academic-info-value">{{ intake.name }}</div></div><div class="col-sm-6"><div class="academic-info-label">Created</div><div class="academic-info-value">{{ intake.created_at|date:"M d, Y" }}</div></div><div class="col-sm-6"><div class="academic-info-label">Total Students</div><div class="academic-info-value">{{ students|length }}</div></div></div></div>
+  <div class="academic-section-card"><h6>Student Composition</h6><div class="row g-3"><div class="col-sm-4"><div class="academic-info-label">Active/Admitted</div><div class="academic-info-value">{{ active_student_count }}</div></div><div class="col-sm-4"><div class="academic-info-label">Suspended</div><div class="academic-info-value">{{ suspended_student_count }}</div></div><div class="col-sm-4"><div class="academic-info-label">Graduated</div><div class="academic-info-value">{{ graduated_student_count }}</div></div></div></div>
+  {% elif active_tab == 'students' %}
+  <div class="card"><div class="card-header d-flex justify-content-between align-items-center"><h6 class="mb-0">Enrolled Students</h6><span class="text-muted">{{ students|length }} total</span></div><div class="table-responsive"><table class="table table-hover mb-0"><thead><tr><th>Student ID</th><th>Name</th><th>Programme</th><th>Year / Semester</th><th>Status</th><th class="text-center">Actions</th></tr></thead><tbody>{% for student in students %}<tr><td><span class="badge bg-light text-dark border">{{ student.student_id }}</span></td><td class="fw-semibold">{{ student.user.get_full_name|default:student.user.username }}</td><td>{{ student.programme.code|default:"—" }}</td><td>{{ student.level_display|default:"—" }}</td><td>{{ student.get_status_display }}</td><td class="text-center"><a href="{% url 'students:student_detail' student.pk %}" class="btn btn-sm btn-link text-primary p-0"><i class="bi bi-eye"></i> View</a></td></tr>{% empty %}<tr><td colspan="6" class="text-center text-muted py-4">No students assigned to this intake yet.</td></tr>{% endfor %}</tbody></table></div></div>
+  {% endif %}
+</main>
+
+<aside class="academic-aside">
+  <section class="academic-side-card"><h2 class="academic-side-title"><i class="bi bi-lightning-charge me-1"></i>Quick Actions</h2><div class="academic-side-body academic-side-actions"><a class="academic-side-action" href="?tab=overview"><i class="bi bi-grid"></i>Overview</a><a class="academic-side-action" href="?tab=students"><i class="bi bi-mortarboard"></i>Students</a>{% if request.user.role == 'admin' or request.user.role == 'registrar' or request.user.is_superuser %}<a class="academic-side-action" href="{% url 'academics:intake_edit' intake.pk %}"><i class="bi bi-pencil-square"></i>Edit</a>{% endif %}<button type="button" class="academic-side-action" onclick="window.print()"><i class="bi bi-printer"></i>Print</button></div></section>
+  <section class="academic-side-card"><h2 class="academic-side-title"><i class="bi bi-people me-1"></i>Intake Status</h2><div class="academic-side-body"><div class="academic-side-row"><span>Code</span><strong>{{ intake.code }}</strong></div><div class="academic-side-row"><span>Students</span><strong>{{ students|length }}</strong></div><div class="academic-side-row"><span>Active</span><strong>{{ active_student_count }}</strong></div><div class="academic-side-row"><span>Graduated</span><strong>{{ graduated_student_count }}</strong></div><div class="academic-side-row"><span>Created</span><strong>{{ intake.created_at|date:"M d, Y" }}</strong></div></div></section>
+  <section class="academic-side-card"><h2 class="academic-side-title d-flex justify-content-between align-items-center"><span><i class="bi bi-mortarboard me-1"></i>Students</span><a href="?tab=students" class="small text-decoration-none">View all</a></h2><div class="academic-side-body">{% for student in students|slice:":5" %}<a href="{% url 'students:student_detail' student.pk %}" class="academic-side-action mb-1" style="min-height:32px;flex-direction:row;"><i class="bi bi-person"></i><span class="text-truncate">{{ student.user.get_full_name|default:student.student_id }}</span></a>{% empty %}<span class="text-muted small">No students assigned.</span>{% endfor %}</div></section>
+</aside>
+</div>
+</div>
+{% endblock %}

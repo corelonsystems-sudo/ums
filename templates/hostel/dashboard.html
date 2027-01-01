@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Hostel{% endblock %}
+
+{% block content %}
+<div class="module-directory-page">
+    <div class="module-heading">
+        <div>
+            <div class="module-breadcrumb"><a href="{% url 'dashboard' %}">Home</a> <i class="bi bi-chevron-right"></i> Hostel</div>
+            <h1 class="page-title"><i class="bi bi-building me-1"></i>Hostel</h1>
+            <p class="text-muted mb-0">Review occupancy, capacity, hostel performance, and maintenance pressure.</p>
+        </div>
+        {% if user.is_admin or user.role == 'hostel_manager' %}
+        <div class="module-heading-actions">
+            <a href="{% url 'hostel:room_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-door-open me-1"></i>Rooms</a>
+            <a href="{% url 'hostel:allocate_room' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>Allocate Room</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="module-layout">
+        <main>
+            <section class="module-stat-grid" aria-label="Hostel totals">
+                <div class="module-stat stat-blue"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-house-door"></i></span>Capacity</div><div class="module-stat-value">{{ total_capacity|default:0 }}</div><div class="module-stat-note">Total hostel beds</div></div>
+                <div class="module-stat stat-green"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-people"></i></span>Occupied</div><div class="module-stat-value">{{ total_occupied|default:0 }}</div><div class="module-stat-note">Beds currently occupied</div></div>
+                <div class="module-stat stat-purple"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-check-circle"></i></span>Available</div><div class="module-stat-value">{{ available_beds|default:0 }}</div><div class="module-stat-note">Open beds</div></div>
+                <div class="module-stat stat-orange"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-bar-chart"></i></span>Occupancy</div><div class="module-stat-value">{{ occupancy_rate|default:0 }}%</div><div class="module-stat-note">Overall utilization</div></div>
+                <div class="module-stat stat-red"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-tools"></i></span>Maintenance</div><div class="module-stat-value">{{ pending_maintenance|default:0 }}</div><div class="module-stat-note">Pending requests</div></div>
+                <div class="module-stat stat-gray"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-person-check"></i></span>Allocations</div><div class="module-stat-value">{{ active_allocations_count|default:0 }}</div><div class="module-stat-note">Active student allocations</div></div>
+            </section>
+
+            <section class="module-panel module-filter-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-funnel me-1"></i>Find Hostels</h2><span class="text-muted small">Filter hostel records</span></div>
+                <div class="module-panel-body">
+                    <form method="get" class="module-filter-grid">
+                        <div>
+                            <label class="form-label" for="hostel-search">Name or code</label>
+                            <input id="hostel-search" type="search" name="search" class="form-control form-control-sm" placeholder="Search hostels" value="{{ search }}">
+                        </div>
+                        <div>
+                            <label class="form-label" for="hostel-type">Hostel type</label>
+                            <select id="hostel-type" name="hostel_type" class="form-select form-select-sm">
+                                <option value="">All types</option>
+                                {% for value, label in hostel_types %}<option value="{{ value }}" {% if type_filter == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="module-filter-actions">
+                            <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>Search</button>
+                            <a href="{% url 'hostel:dashboard' %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</a>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-buildings me-1"></i>Hostels List</h2><div class="d-flex align-items-center gap-2"><span class="text-muted small">{{ page_obj.paginator.count }} records</span>{% include "includes/per_page_selector.html" %}</div></div>
+                <div class="module-panel-body">
+                    <div class="row g-2">
+                        {% for hostel in hostels %}
+                        <div class="col-md-6 col-xl-4">
+                            <div class="card p-3 h-100 mb-0">
+                                <div class="d-flex justify-content-between align-items-start mb-1">
+                                    <h6 class="fw-bold mb-0">{{ hostel.name }}</h6>
+                                    <span class="badge bg-primary badge-role">{{ hostel.code }}</span>
+                                </div>
+                                <small class="text-muted d-block mb-2">{{ hostel.get_hostel_type_display }} | {{ hostel.total_rooms }} rooms</small>
+                                <div class="progress mb-1"><div class="progress-bar" style="width:{{ hostel.occupancy_rate }}%"></div></div>
+                                <small>{{ hostel.occupied_beds }}/{{ hostel.total_capacity }} beds ({{ hostel.occupancy_rate }}%)</small>
+                                <div class="mt-2 text-end"><a href="{% url 'hostel:hostel_detail' hostel.pk %}" class="btn btn-sm btn-outline-primary">View Details</a></div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="col-12"><div class="module-empty"><i class="bi bi-building"></i>No hostels match these filters.</div></div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% include "includes/list_pagination_footer.html" %}
+            </section>
+        </main>
+
+        <aside class="module-aside">
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-lightning-charge me-1"></i>Quick Actions</h2></div>
+                <div class="module-panel-body">
+                    <div class="quick-actions-grid">
+                        <button type="button" class="quick-action" style="background:#fff;border:1px solid #edf1f5;cursor:pointer;" onclick="exportTableToCSV('export.csv')"><i class="bi bi-download"></i>Export List</button>
+                        
+                        {% if user.is_admin or user.role == 'hostel_manager' %}
+                        <a class="quick-action add-action" href="{% url 'hostel:allocate_room' %}"><i class="bi bi-plus-circle"></i>Allocate</a>
+                        <a class="quick-action" href="{% url 'hostel:room_list' %}"><i class="bi bi-door-open"></i>Rooms</a>
+                        <a class="quick-action" href="{% url 'hostel:maintenance_list' %}"><i class="bi bi-tools"></i>Maintenance</a>
+                        {% endif %}
+                        <button type="button" onclick="window.print()" class="quick-action" type="button" onclick="window.print()"><i class="bi bi-printer"></i>Print List</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-bar-chart-line me-1"></i>Hostel Summary</h2><span class="text-muted small">Current</span></div>
+                <div class="module-panel-body summary-list">
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-house-door"></i>Total capacity</span><span class="summary-value">{{ total_capacity|default:0 }}</span></div>
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-people"></i>Occupied beds</span><span class="summary-value">{{ total_occupied|default:0 }}</span></div>
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-check-circle"></i>Available beds</span><span class="summary-value">{{ available_beds|default:0 }}</span></div>
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-tools"></i>Pending maintenance</span><span class="summary-value">{{ pending_maintenance|default:0 }}</span></div>
+                </div>
+            </section>
+
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-clock-history me-1"></i>Recent Allocations</h2></div>
+                <div class="module-panel-body recent-list">
+                    {% for allocation in recent_allocations %}
+                    <div class="recent-item">
+                        <span class="recent-item-icon"><i class="bi bi-person-check"></i></span>
+                        <div class="recent-item-copy"><div class="recent-item-name">{{ allocation.student.user.get_full_name|default:allocation.student.student_id }}</div><div class="recent-item-date">{{ allocation.room.hostel.code }} {{ allocation.room.room_number }} · {{ allocation.allocation_date|date:"M j, Y" }}</div></div>
+                    </div>
+                    {% empty %}
+                    <div class="text-muted small">No active allocations yet.</div>
+                    {% endfor %}
+                </div>
+            </section>
+        </aside>
+    </div>
+</div>
+{% endblock %}

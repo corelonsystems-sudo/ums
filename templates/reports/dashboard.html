@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+
+{% block content %}
+<div class="module-directory-page">
+    <div class="module-heading">
+        <div>
+            <div class="module-breadcrumb"><a href="{% url 'dashboard' %}">Home</a> <i class="bi bi-chevron-right"></i> Reports</div>
+            <h1 class="page-title"><i class="bi bi-graph-up me-1"></i>Reports</h1>
+            <p class="text-muted mb-0">Review institutional indicators, academic distribution, exports, and analytical reports.</p>
+        </div>
+        <div class="module-heading-actions">
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button>
+        </div>
+    </div>
+
+    <div class="module-layout">
+        <main>
+            <section class="module-stat-grid" aria-label="Report totals">
+                <div class="module-stat stat-blue"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-mortarboard"></i></span>Active Students</div><div class="module-stat-value">{{ active_students|default:0 }}</div><div class="module-stat-note">Currently active</div></div>
+                <div class="module-stat stat-green"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-book"></i></span>Courses</div><div class="module-stat-value">{{ total_courses|default:0 }}</div><div class="module-stat-note">Active course records</div></div>
+                <div class="module-stat stat-purple"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-people"></i></span>Staff</div><div class="module-stat-value">{{ total_staff|default:0 }}</div><div class="module-stat-note">Active staff records</div></div>
+                <div class="module-stat stat-orange"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-cash-stack"></i></span>Revenue</div><div class="module-stat-value">{{ total_revenue|floatformat:0 }}</div><div class="module-stat-note">Completed payments</div></div>
+                <div class="module-stat stat-red"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-hourglass-split"></i></span>Outstanding</div><div class="module-stat-value">{{ pending_payments|floatformat:0 }}</div><div class="module-stat-note">Pending and partial balances</div></div>
+            </section>
+
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-bar-chart me-1"></i>Students by Level</h2><span class="text-muted small">Active enrollment distribution</span></div>
+                <div class="module-panel-body">
+                    <canvas id="levelChart" height="150"></canvas>
+                </div>
+            </section>
+
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-diagram-3 me-1"></i>Department Distribution</h2><span class="text-muted small">Active students by department</span></div>
+                <div class="module-table-wrap">
+                    <table class="table module-table">
+                        <thead><tr><th>Department</th><th class="text-end">Active Students</th></tr></thead>
+                        <tbody>
+                            {% for row in dept_students %}
+                            <tr><td>{{ row.programme__department__name|default:"Unassigned" }}</td><td class="text-end fw-bold">{{ row.count }}</td></tr>
+                            {% empty %}
+                            <tr><td colspan="2" class="module-empty"><i class="bi bi-diagram-3"></i>No department distribution data available.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="module-list-footer"><span>{{ dept_students|length }} department groupings</span><span>Institutional report data</span></div>
+            </section>
+        </main>
+
+        <aside class="module-aside">
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-lightning-charge me-1"></i>Quick Actions</h2></div>
+                <div class="module-panel-body">
+                    <div class="quick-actions-grid">
+                        <button type="button" class="quick-action" style="background:#fff;border:1px solid #edf1f5;cursor:pointer;" onclick="window.print()"><i class="bi bi-printer"></i>Print List</button>
+                        
+                        <a class="quick-action add-action" href="{% url 'reports:financial' %}"><i class="bi bi-cash-stack"></i>Financial</a>
+                        <a class="quick-action" href="{% url 'reports:academic' %}"><i class="bi bi-mortarboard"></i>Academic</a>
+                        <a class="quick-action" href="{% url 'reports:attendance' %}"><i class="bi bi-clipboard-check"></i>Attendance</a>
+                        <a class="quick-action" href="javascript:void(0);" onclick="exportTableToCSV('export.csv')"><i class="bi bi-download"></i>Export</a>
+                    </div>
+                </div>
+            </section>
+
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-bar-chart-line me-1"></i>Report Summary</h2><span class="text-muted small">Current</span></div>
+                <div class="module-panel-body summary-list">
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-mortarboard"></i>Total students</span><span class="summary-value">{{ total_students|default:0 }}</span></div>
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-check-circle"></i>Active students</span><span class="summary-value">{{ active_students|default:0 }}</span></div>
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-diagram-3"></i>Departments</span><span class="summary-value">{{ total_departments|default:0 }}</span></div>
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-book"></i>Courses</span><span class="summary-value">{{ total_courses|default:0 }}</span></div>
+                </div>
+            </section>
+
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-file-earmark-text me-1"></i>Available Reports</h2></div>
+                <div class="module-panel-body recent-list">
+                    <a class="recent-item text-decoration-none" href="{% url 'reports:financial' %}"><span class="recent-item-icon"><i class="bi bi-cash-stack"></i></span><span class="recent-item-copy"><span class="recent-item-name">Financial Report</span><span class="recent-item-date d-block">Revenue, billing, and balances</span></span></a>
+                    <a class="recent-item text-decoration-none" href="{% url 'reports:academic' %}"><span class="recent-item-icon"><i class="bi bi-mortarboard"></i></span><span class="recent-item-copy"><span class="recent-item-name">Academic Report</span><span class="recent-item-date d-block">Performance and progression</span></span></a>
+                    <a class="recent-item text-decoration-none" href="{% url 'reports:attendance' %}"><span class="recent-item-icon"><i class="bi bi-clipboard-check"></i></span><span class="recent-item-copy"><span class="recent-item-name">Attendance Report</span><span class="recent-item-date d-block">Presence and absence analysis</span></span></a>
+                </div>
+            </section>
+        </aside>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const levelData = {{ level_distribution|safe }};
+if (levelData && levelData.length > 0) {
+    new Chart(document.getElementById('levelChart'), {
+        type: 'bar',
+        data: {
+            labels: levelData.map(d => 'Year ' + d.current_year + ' Sem ' + d.current_semester_number),
+            datasets: [{
+                label: 'Students',
+                data: levelData.map(d => d.count),
+                backgroundColor: '#1e3a5f',
+                borderRadius: 6,
+            }]
+        },
+        options: { responsive: true, plugins: { legend: { display: false } } }
+    });
+}
+</script>
+{% endblock %}

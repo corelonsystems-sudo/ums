@@ -1,0 +1,422 @@
+{% extends "base.html" %}
+{% block title %}Students{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Ensure action buttons are clickable */
+    .student-list-page .table td .btn { position: relative; z-index: 10; }
+    .student-list-page .table tbody tr:hover .btn { z-index: 20; }
+    /* Make sure the button link is properly styled */
+    .student-list-page .table td a.btn { display: inline-flex; align-items: center; gap: 0.25rem; }
+    .content-wrapper { padding-top: .45rem; }
+    .student-list-page { color: #4d5e72; font-size: .61rem; }
+    .students-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 8px; }
+    .students-heading .page-title { margin-bottom: 1px; color: #253b52; font-size: 1.1rem; font-weight: 750; }
+    .students-heading .page-title i { color: #1e3a5f; font-size: .95rem; }
+    .students-heading p { margin-top: 1px !important; color: #8793a1 !important; font-size: .62rem; }
+    .students-heading-actions .btn { padding: 4px 8px; font-size: .6rem; font-weight: 650; }
+    .students-breadcrumb { margin-bottom: 2px; color: #8793a1; font-size: .62rem; }
+    .students-breadcrumb a { color: inherit; text-decoration: none; }
+    .students-breadcrumb i { font-size: .52rem; }
+    .student-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, 250px); gap: 12px; align-items: start; }
+    .student-stat-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px; margin-bottom: 10px; }
+    .student-stat { min-height: 64px; padding: 8px 9px; border: 1px solid #e7edf3; border-radius: 8px; background: #fff; box-shadow: 0 3px 12px rgba(20,45,70,.03); overflow: hidden; }
+    .student-stat-top { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; color: #8793a1; font-size: .52rem; font-weight: 700; letter-spacing: .035em; line-height: 1.15; text-transform: uppercase; }
+    .student-stat-icon { display: inline-flex; width: 20px; height: 20px; flex: 0 0 20px; align-items: center; justify-content: center; border-radius: 50%; font-size: .62rem; }
+    .student-stat-value { color: #2d4055; font-size: .95rem; font-weight: 750; line-height: 1.1; }
+    .student-stat-note { margin-top: 2px; overflow: hidden; color: #96a1ae; font-size: .52rem; text-overflow: ellipsis; white-space: nowrap; }
+    .stat-blue .student-stat-icon { background: #e5f0ff; color: #2873d8; }
+    .stat-green .student-stat-icon { background: #e5f7ee; color: #22985a; }
+    .stat-pink .student-stat-icon { background: #fdeaf3; color: #cc4e8a; }
+    .stat-orange .student-stat-icon { background: #fff0df; color: #e28b25; }
+    .stat-purple .student-stat-icon { background: #f0eaff; color: #7951c8; }
+    .stat-red .student-stat-icon { background: #ffe8e8; color: #d45656; }
+    .stat-gray .student-stat-icon { background: #f0f2f5; color: #758193; }
+    .student-panel { overflow: hidden; border: 1px solid #e7edf3; border-radius: 8px; background: #fff; box-shadow: 0 3px 12px rgba(20,45,70,.03); }
+    .student-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-bottom: 1px solid #edf1f5; }
+    .student-panel-heading h2 { margin: 0; color: #2d4055; font-size: .75rem; font-weight: 700; }
+    .student-panel-heading h2 i { color: #1e3a5f; font-size: .72rem; }
+    .student-panel-heading .text-muted { color: #8793a1 !important; font-size: .55rem !important; }
+    .student-panel-body { padding: 8px 10px; }
+    .student-filter-grid { display: grid; grid-template-columns: minmax(185px, 1.45fr) repeat(3, minmax(120px, .9fr)) auto; gap: 6px; align-items: end; }
+    .student-filter-grid .form-label { margin-bottom: 2px; color: #8793a1; font-size: .52rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+    .student-filter-grid .form-control, .student-filter-grid .form-select, .student-panel-heading .form-select { height: 28px; padding: 3px 7px; border: 1px solid #dbe4ec; border-radius: 5px; color: #405269; font-size: .62rem; box-shadow: none; }
+    .student-filter-grid .form-select, .student-panel-heading .form-select { padding-right: 25px; }
+    .student-filter-grid .form-control:focus, .student-filter-grid .form-select:focus, .student-panel-heading .form-select:focus { border-color: rgba(30,58,95,.55); box-shadow: 0 0 0 2px rgba(30,58,95,.08); }
+    .student-filter-actions { display: flex; gap: 5px; }
+    .student-filter-actions .btn { height: 28px; padding: 3px 8px; font-size: .6rem; font-weight: 650; white-space: nowrap; }
+    .student-table-wrap { overflow-x: auto; }
+    .student-table { min-width: 720px; margin: 0; }
+    .student-table thead th { padding: 7px 6px; border-bottom: 1px solid #e9eef3; background: #f9fbfd; color: #8190a0; font-size: .56rem; font-weight: 700; text-transform: uppercase; letter-spacing: .035em; white-space: nowrap; }
+    .student-table tbody td { padding: 7px 6px; border-color: #f0f3f6; color: #4d5e72; font-size: .61rem; vertical-align: middle; }
+    .student-table tbody tr:last-child td { border-bottom: 0; }
+    .student-table tbody tr:hover { background: #fbfdff; }
+    .student-avatar { display: inline-flex; width: 27px; height: 27px; flex: 0 0 27px; align-items: center; justify-content: center; overflow: hidden; border-radius: 50%; background: #eaf1fb; color: #315d91; font-size: .58rem; font-weight: 700; object-fit: cover; }
+    .student-name { color: #394d63; font-size: .63rem; font-weight: 650; }
+    .student-email { display: block; max-width: 180px; overflow: hidden; color: #96a1ae; font-size: .55rem; text-overflow: ellipsis; white-space: nowrap; }
+    .student-id { color: #748397; font-size: .6rem; white-space: nowrap; }
+    .student-status { display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px; border-radius: 999px; font-size: .53rem; font-weight: 650; white-space: nowrap; }
+    .student-status::before { width: 4px; height: 4px; border-radius: 50%; background: currentColor; content: ""; }
+    .status-active { background: #e8f7ee; color: #258452; }
+    .status-admitted { background: #e8f0ff; color: #356ac1; }
+    .status-pending { background: #fff5df; color: #b87a13; }
+    .status-suspended { background: #fff0e7; color: #c76329; }
+    .status-graduated { background: #eeeaff; color: #7654bd; }
+    .status-withdrawn { background: #f0f2f5; color: #718092; }
+    .student-actions { display: flex; gap: 4px; }
+    .student-actions .btn { display: inline-flex; width: 24px; height: 24px; align-items: center; justify-content: center; padding: 0; border: 1px solid #dbe4ec; border-radius: 4px; color: #63758a; font-size: .6rem; }
+    .student-actions .btn:hover { border-color: #1e3a5f; background: #f5f9fd; color: #1e3a5f; }
+    .student-aside { display: grid; gap: 10px; }
+    .student-aside .student-panel { margin-bottom: 0; }
+    .quick-actions-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+    .quick-action { display: flex; min-height: 54px; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1px solid #edf1f5; border-radius: 6px; color: #5f7084; font-size: .56rem; font-weight: 600; text-align: center; text-decoration: none; }
+    .quick-action:hover { border-color: #cad8e7; background: #f8fbff; color: #1e3a5f; }
+    .quick-action i { display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center; border-radius: 5px; background: #eaf1fb; color: #1e3a5f; font-size: .72rem; }
+    .quick-action.add-action i { background: #1e3a5f; color: #fff; }
+    .summary-list, .recent-list { display: grid; gap: 0; }
+    .summary-item, .recent-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 0; border-bottom: 1px solid #f0f3f6; color: #718094; font-size: .62rem; }
+    .summary-item:last-child, .recent-item:last-child { border-bottom: 0; }
+    .summary-label { display: inline-flex; align-items: center; gap: 4px; }
+    .summary-label i { color: #1e3a5f; font-size: .64rem; }
+    .summary-value { color: #405269; font-weight: 700; }
+    .recent-item { justify-content: flex-start; }
+    .recent-item .student-avatar { width: 24px; height: 24px; flex-basis: 24px; font-size: .53rem; }
+    .recent-item-copy { min-width: 0; flex: 1; }
+    .recent-item-name { overflow: hidden; color: #4e6074; font-size: .6rem; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+    .recent-item-date { color: #96a1ae; font-size: .53rem; }
+    .student-list-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-top: 1px solid #edf1f5; color: #8995a3; font-size: .6rem; }
+    .student-list-footer .pagination { margin: 0; }
+    .student-list-footer .page-link { padding: 2px 7px; border-color: #e8edf2; color: #52677f; font-size: .58rem; line-height: 1.4; }
+    .student-list-footer .page-item.active .page-link { border-color: #1e3a5f; background: #1e3a5f; color: #fff; }
+    .student-empty { padding: 18px 10px !important; color: #8793a1 !important; font-size: .61rem; text-align: center; }
+    .student-empty i { color: #b1bdc9; font-size: 1.1rem !important; }
+    @media (max-width: 1399.98px) { .student-stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @media (max-width: 991.98px) { .student-layout { grid-template-columns: 1fr; } .student-aside { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; } .student-aside .student-panel { margin-bottom: 0; } .student-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 575.98px) { .students-heading { align-items: flex-start; flex-direction: column; } .student-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .student-aside { grid-template-columns: 1fr; } .student-filter-grid { grid-template-columns: 1fr; } .student-list-footer { align-items: flex-start; flex-direction: column; } }
+    @media print { .student-aside, .students-heading-actions, .student-filter-panel, .student-actions, .student-list-footer, .sidebar, .navbar { display: none !important; } .student-layout { display: block; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="student-list-page">
+    <div class="students-heading">
+        <div>
+            <div class="students-breadcrumb"><a href="{% url 'dashboard' %}">Home</a> <i class="bi bi-chevron-right"></i> Students</div>
+            <h1 class="page-title"><i class="bi bi-mortarboard"></i> Students</h1>
+            <p class="text-muted mb-0">Review student records, programme placement, and enrollment status.</p>
+        </div>
+        <div class="students-heading-actions d-flex gap-2">
+            {% if can_manage_students %}
+            <a href="{% url 'students:student_create' %}" onclick="openCreateStudentModal(); return false;" class="btn btn-primary btn-sm"><i class="bi bi-person-plus me-1"></i>Add Student</a>
+            {% endif %}
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button>
+        </div>
+    </div>
+
+    <div class="student-layout">
+        <main>
+            <section class="student-stat-grid" aria-label="Student totals">
+                <div class="student-stat stat-blue"><div class="student-stat-top"><span class="student-stat-icon"><i class="bi bi-people-fill"></i></span>Total Students</div><div class="student-stat-value">{{ summary.total|default:0 }}</div><div class="student-stat-note">In your access scope</div></div>
+                <div class="student-stat stat-green"><div class="student-stat-top"><span class="student-stat-icon"><i class="bi bi-gender-male"></i></span>Boys</div><div class="student-stat-value">{{ summary.boys|default:0 }}</div><div class="student-stat-note">Recorded male profiles</div></div>
+                <div class="student-stat stat-pink"><div class="student-stat-top"><span class="student-stat-icon"><i class="bi bi-gender-female"></i></span>Girls</div><div class="student-stat-value">{{ summary.girls|default:0 }}</div><div class="student-stat-note">Recorded female profiles</div></div>
+                <div class="student-stat stat-orange"><div class="student-stat-top"><span class="student-stat-icon"><i class="bi bi-person-plus"></i></span>New This Month</div><div class="student-stat-value">{{ summary.new_this_month|default:0 }}</div><div class="student-stat-note">By admission date</div></div>
+                <div class="student-stat stat-purple"><div class="student-stat-top"><span class="student-stat-icon"><i class="bi bi-mortarboard-fill"></i></span>Graduated</div><div class="student-stat-value">{{ summary.graduated|default:0 }}</div><div class="student-stat-note">All recorded years</div></div>
+                <div class="student-stat stat-red"><div class="student-stat-top"><span class="student-stat-icon"><i class="bi bi-pause-circle"></i></span>Suspended</div><div class="student-stat-value">{{ summary.suspended|default:0 }}</div><div class="student-stat-note">Current status</div></div>
+                <div class="student-stat stat-gray"><div class="student-stat-top"><span class="student-stat-icon"><i class="bi bi-person-dash"></i></span>Withdrawn</div><div class="student-stat-value">{{ summary.withdrawn|default:0 }}</div><div class="student-stat-note">Inactive records</div></div>
+            </section>
+
+            <section class="student-panel student-filter-panel mb-3">
+                <div class="student-panel-heading"><h2><i class="bi bi-funnel me-1"></i>Find Students</h2><span class="text-muted small">Filter the records in your scope</span></div>
+                <div class="student-panel-body">
+                    <form method="get" class="student-filter-grid">
+                        <div>
+                            <label for="student-search" class="form-label">Name, ID, or email</label>
+                            <input id="student-search" type="search" name="search" class="form-control form-control-sm" value="{{ search }}" placeholder="Search student records">
+                        </div>
+                        <div>
+                            <label for="student-programme" class="form-label">Programme</label>
+                            <select id="student-programme" name="programme" class="form-select form-select-sm">
+                                <option value="">All programmes</option>
+                                {% for programme in programmes %}
+                                <option value="{{ programme.pk }}" {% if programme_filter == programme.pk|stringformat:"s" %}selected{% endif %}>{{ programme.code }} — {{ programme.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="student-level" class="form-label">Year of study</label>
+                            <select id="student-level" name="level" class="form-select form-select-sm">
+                                <option value="">All years</option>
+                                {% for year in study_years %}
+                                <option value="{{ year.pk }}" {% if level_filter == year.pk|stringformat:"s" %}selected{% endif %}>{{ year.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="student-status" class="form-label">Status</label>
+                            <select id="student-status" name="status" class="form-select form-select-sm">
+                                <option value="">All statuses</option>
+                                {% for value, label in statuses %}
+                                <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="student-filter-actions">
+                            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search me-1"></i>Search</button>
+                            <a href="{% url 'students:student_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</a>
+                        </div>
+                        <input type="hidden" name="per_page" value="{{ per_page }}">
+                    </form>
+                </div>
+            </section>
+
+            <section class="student-panel">
+                <div class="student-panel-heading">
+                    <h2><i class="bi bi-list-ul me-1"></i>Students List</h2>
+                    <form method="get" class="d-flex align-items-center gap-2">
+                        {% if search %}<input type="hidden" name="search" value="{{ search }}">{% endif %}
+                        {% if programme_filter %}<input type="hidden" name="programme" value="{{ programme_filter }}">{% endif %}
+                        {% if level_filter %}<input type="hidden" name="level" value="{{ level_filter }}">{% endif %}
+                        {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+                        <label for="per-page" class="text-muted small">Show</label>
+                        <select id="per-page" name="per_page" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="7" {% if per_page == "7" %}selected{% endif %}>7</option>
+                            <option value="10" {% if per_page == "10" %}selected{% endif %}>10</option>
+                            <option value="25" {% if per_page == "25" %}selected{% endif %}>25</option>
+                            <option value="50" {% if per_page == "50" %}selected{% endif %}>50</option>
+                            <option value="100" {% if per_page == "100" %}selected{% endif %}>100</option>
+                        </select>
+                        <span class="text-muted small">entries</span>
+                    </form>
+                </div>
+                <div class="student-table-wrap">
+                    <table class="table student-table">
+                        <thead>
+                            <tr><th>Student</th><th>Admission No.</th><th>Gender</th><th>Programme / Year</th><th>Status</th><th class="text-end">Actions</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for student in students %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        {% if student.user.profile_picture %}
+                                        <img class="student-avatar" src="{{ student.user.profile_picture.url }}" alt="">
+                                        {% else %}
+                                        <span class="student-avatar">{{ student.user.first_name|first|upper }}{{ student.user.last_name|first|upper }}</span>
+                                        {% endif %}
+                                        <span><span class="student-name">{{ student.full_name|default:student.user.username }}</span><span class="student-email">{{ student.user.email }}</span></span>
+                                    </div>
+                                </td>
+                                <td><span class="student-id">{{ student.student_id }}</span></td>
+                                <td>{{ student.user.get_gender_display|default:"—" }}</td>
+                                <td><span class="student-name">{{ student.programme.code|default:"—" }}</span><span class="student-email">{{ student.current_year.name|default:"Year not set" }}</span></td>
+                                <td><span class="student-status status-{{ student.status }}">{{ student.get_status_display }}</span></td>
+                                <td>
+                                    <div class="student-actions justify-content-end">
+                                        <a href="{% url 'students:student_detail' student.pk %}" class="btn" title="View student" aria-label="View {{ student.full_name }}"><i class="bi bi-eye"></i></a>
+                                        {% if can_manage_students %}
+                                        <a href="{% url 'students:student_edit' student.pk %}" class="btn" title="Edit student" aria-label="Edit {{ student.full_name }}"><i class="bi bi-pencil"></i></a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="6" class="student-empty"><i class="bi bi-person-lines-fill d-block fs-4 mb-2"></i>No students match these filters.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="student-list-footer">
+                    <span>Showing {{ page_obj.start_index|default:0 }}–{{ page_obj.end_index|default:0 }} of {{ page_obj.paginator.count }} students</span>
+                    {% if page_obj.paginator.num_pages > 1 %}
+                    <nav aria-label="Student pages">
+                        <ul class="pagination pagination-sm">
+                            <li class="page-item {% if not page_obj.has_previous %}disabled{% endif %}"><a class="page-link" href="?{% if query_params %}{{ query_params }}&amp;{% endif %}per_page={{ per_page }}&amp;page={% if page_obj.has_previous %}{{ page_obj.previous_page_number }}{% else %}1{% endif %}" aria-label="Previous">‹</a></li>
+                            {% for page_number in page_obj.paginator.page_range %}
+                                {% if page_number == page_obj.number or page_number == 1 or page_number == page_obj.paginator.num_pages or page_number >= page_obj.number|add:"-2" and page_number <= page_obj.number|add:"2" %}
+                                <li class="page-item {% if page_number == page_obj.number %}active{% endif %}"><a class="page-link" href="?{% if query_params %}{{ query_params }}&amp;{% endif %}per_page={{ per_page }}&amp;page={{ page_number }}">{{ page_number }}</a></li>
+                                {% endif %}
+                            {% endfor %}
+                            <li class="page-item {% if not page_obj.has_next %}disabled{% endif %}"><a class="page-link" href="?{% if query_params %}{{ query_params }}&amp;{% endif %}per_page={{ per_page }}&amp;page={% if page_obj.has_next %}{{ page_obj.next_page_number }}{% else %}{{ page_obj.paginator.num_pages }}{% endif %}" aria-label="Next">›</a></li>
+                        </ul>
+                    </nav>
+                    {% endif %}
+                </div>
+            </section>
+        </main>
+
+        <aside class="student-aside">
+            <section class="student-panel">
+                <div class="student-panel-heading"><h2><i class="bi bi-lightning-charge me-1"></i>Quick Actions</h2></div>
+                <div class="student-panel-body">
+                    <div class="quick-actions-grid">
+                        {% if can_manage_students %}
+                        <a class="quick-action add-action" href="{% url 'students:student_create' %}" onclick="openCreateStudentModal(); return false;"><i class="bi bi-person-plus"></i>Add Student</a>
+                        <a class="quick-action" href="{% url 'students:admission_list' %}"><i class="bi bi-person-vcard"></i>Applications</a>
+                        {% endif %}
+                        {% if can_export_students %}
+                        <a class="quick-action" href="javascript:void(0);" onclick="exportTableToCSV('export.csv')"><i class="bi bi-download"></i>Export List</a>
+                        {% endif %}
+                        <button type="button" onclick="window.print()" class="quick-action bg-white" type="button" onclick="window.print()"><i class="bi bi-printer"></i>Print List</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="student-panel">
+                <div class="student-panel-heading"><h2><i class="bi bi-bar-chart-line me-1"></i>Student Summary</h2><span class="text-muted small">Today</span></div>
+                <div class="student-panel-body summary-list">
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-people"></i>Total students</span><span class="summary-value">{{ summary.total|default:0 }}</span></div>
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-check-circle"></i>Active</span><span class="summary-value">{{ summary.active|default:0 }}</span></div>
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-hourglass-split"></i>Pending admission</span><span class="summary-value">{{ summary.pending|default:0 }}</span></div>
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-person-plus"></i>Records added today</span><span class="summary-value">{{ summary.added_today|default:0 }}</span></div>
+                </div>
+            </section>
+
+            <section class="student-panel">
+                <div class="student-panel-heading"><h2><i class="bi bi-clock-history me-1"></i>Recent Student Records</h2></div>
+                <div class="student-panel-body recent-list">
+                    {% for student in recent_students %}
+                    <div class="recent-item">
+                        {% if student.user.profile_picture %}
+                        <img class="student-avatar" src="{{ student.user.profile_picture.url }}" alt="">
+                        {% else %}
+                        <span class="student-avatar">{{ student.user.first_name|first|upper }}{{ student.user.last_name|first|upper }}</span>
+                        {% endif %}
+                        <div class="recent-item-copy"><div class="recent-item-name">{{ student.full_name|default:student.user.username }}</div><div class="recent-item-date">{{ student.student_id }} · {{ student.created_at|date:"M j, Y" }}</div></div>
+                    </div>
+                    {% empty %}
+                    <div class="text-muted small">No student records yet.</div>
+                    {% endfor %}
+                </div>
+            </section>
+        </aside>
+    </div>
+</div>
+
+{# ── Create Student Modal ──────────────────────────────────── #}
+<div id="createStudentModal" class="modal-overlay">
+    <div class="modal-content" style="max-width: 720px;">
+        <div class="modal-header">
+            <div class="modal-title-copy">
+                <h5 class="mb-0">Add New Student</h5>
+            </div>
+            <button type="button" class="btn-close btn-close-white" onclick="closeCreateStudentModal()"></button>
+        </div>
+        <div class="modal-body" id="createStudentModalBody">
+            <div class="text-center py-4">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" onclick="closeCreateStudentModal()">Cancel</button>
+            <button type="button" class="btn btn-primary" id="createStudentBtn" onclick="saveNewStudent()"><i class="bi bi-person-plus me-1"></i>Create Student</button>
+        </div>
+    </div>
+</div>
+
+<style>
+  .modal-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5); display: none;
+    justify-content: center; align-items: center; z-index: 9999;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal-overlay .modal-content {
+    background: #fff; border-radius: 12px; max-width: 800px; width: 95%;
+    max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+  .modal-overlay .modal-header { padding: 10px 14px; border-bottom: 1px solid #edf1f5; background: #fff; color: #1e3a5f; display: flex; align-items: center; justify-content: space-between; }
+  .modal-overlay .modal-header h5 { color: #1e3a5f !important; font-size: .76rem; font-weight: 700; letter-spacing: .01em; }
+  .modal-overlay .modal-body { padding: 12px 14px; }
+  .modal-overlay .modal-footer { padding: 8px 14px; border-top: 1px solid #edf1f5; display: flex; gap: 6px; justify-content: flex-end; }
+  .modal-overlay .modal-footer .btn { padding: 4px 9px; font-size: .6rem; font-weight: 650; }
+  .modal-overlay .btn-close-white { filter: none; opacity: .55; }
+  #studentCreateForm .row { --bs-gutter-x: .55rem; --bs-gutter-y: .55rem; }
+  #studentCreateForm h6 { width: 100%; margin-top: 4px !important; margin-bottom: 2px !important; padding-bottom: 4px !important; border-bottom: 1px solid #edf1f5 !important; color: #405269 !important; font-size: .6rem; font-weight: 750; text-transform: uppercase; letter-spacing: .045em; }
+  #studentCreateForm h6 i { margin-right: 4px !important; color: #1e3a5f; font-size: .68rem; }
+  #studentCreateForm .form-label { margin-bottom: 3px; color: #8190a0; font-size: .54rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  #studentCreateForm .form-control, #studentCreateForm .form-select { min-height: 30px; padding: 3px 7px; border: 1px solid #dbe4ec; border-radius: 5px; color: #405269; font-size: .64rem; box-shadow: none; width: 100%; }
+  #studentCreateForm .form-select { padding-right: 26px; }
+  #studentCreateForm textarea.form-control { min-height: 50px; }
+  #studentCreateForm .form-control:focus, #studentCreateForm .form-select:focus { border-color: rgba(30,58,95,.55); box-shadow: 0 0 0 2px rgba(30,58,95,.08); }
+  #studentCreateForm .form-text { margin-top: 2px; color: #96a1ae; font-size: .52rem; }
+  #studentCreateForm .edit-photo-preview { width: 44px; height: 44px; flex: 0 0 44px; border: 1px solid #dbe4ec; border-radius: 50%; object-fit: cover; }
+  #studentCreateForm .edit-photo-initials { display: flex; align-items: center; justify-content: center; background: #1e3a5f; color: #fff; font-size: .9rem; }
+  #studentCreateForm input[type="file"].form-control { padding: 4px 7px; font-size: .58rem; }
+  #createFormErrors .create-error { padding: 6px 10px; margin-bottom: 4px; border-radius: 5px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; font-size: .6rem; }
+  #createFormErrors .create-success { padding: 6px 10px; border-radius: 5px; background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; font-size: .6rem; }
+</style>
+
+<script>
+(function() {
+    var createUrl = "{% url 'students:student_create' %}";
+
+    window.openCreateStudentModal = function() {
+        var modal = document.getElementById('createStudentModal');
+        var body = document.getElementById('createStudentModalBody');
+        body.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div></div>';
+        modal.classList.add('show');
+        fetch(createUrl + '?fragment=1', {headers: {'X-Requested-With': 'XMLHttpRequest'}})
+            .then(function(r) { return r.json(); })
+            .then(function(data) { body.innerHTML = data.html; })
+            .catch(function() {
+                body.innerHTML = '<div class="alert alert-danger small">Could not load the form. <a href="' + createUrl + '">Open the full page instead</a>.</div>';
+            });
+    };
+
+    window.closeCreateStudentModal = function() {
+        document.getElementById('createStudentModal').classList.remove('show');
+    };
+
+    window.saveNewStudent = function() {
+        var form = document.getElementById('studentCreateForm');
+        if (!form) return;
+        var btn = document.getElementById('createStudentBtn');
+        var errBox = document.getElementById('createFormErrors');
+        if (errBox) errBox.innerHTML = '';
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Creating...';
+        var data = new FormData(form);
+        fetch(form.action, {
+            method: 'POST',
+            body: data,
+            headers: {'X-Requested-With': 'XMLHttpRequest'}
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(resp) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-person-plus me-1"></i>Create Student';
+            if (resp.success) {
+                closeCreateStudentModal();
+                window.location.reload();
+            } else {
+                var html = '';
+                var errors = resp.errors || {};
+                for (var key in errors) {
+                    if (!errors.hasOwnProperty(key)) continue;
+                    var label = key === '__all__' ? 'Error' : key.replace(/_/g, ' ');
+                    errors[key].forEach(function(msg) {
+                        html += '<div class="create-error"><strong>' + label + ':</strong> ' + msg + '</div>';
+                    });
+                }
+                if (errBox) errBox.innerHTML = html || '<div class="create-error">Could not create the student.</div>';
+            }
+        })
+        .catch(function() {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-person-plus me-1"></i>Create Student';
+            if (errBox) errBox.innerHTML = '<div class="create-error">Network error — please try again.</div>';
+        });
+    };
+
+    document.getElementById('createStudentModal').addEventListener('click', function(e) {
+        if (e.target === this) closeCreateStudentModal();
+    });
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') closeCreateStudentModal();
+    });
+})();
+</script>
+
+{% endblock %}

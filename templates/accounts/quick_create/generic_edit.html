@@ -1,0 +1,31 @@
+{% csrf_token %}
+<div class="row g-3">
+    {% for f in fields %}
+    <div class="{% if f.type == 'textarea' %}col-12{% else %}col-sm-6{% endif %}">
+        {% if f.type == 'checkbox' %}
+        <div class="form-check mt-4">
+            <input type="checkbox" name="{{ f.name }}" class="form-check-input" id="ge-{{ f.name }}" {% if f.checked %}checked{% endif %}>
+            <label class="form-check-label" for="ge-{{ f.name }}">{{ f.label }}</label>
+        </div>
+        {% elif f.type == 'textarea' %}
+        <label class="form-label">{{ f.label }}</label>
+        <textarea name="{{ f.name }}" class="form-control" rows="2">{{ f.value }}</textarea>
+        {% elif f.type == 'modelchoice' or f.type == 'modelchoice_field' or f.type == 'choice' %}
+        <label class="form-label">{{ f.label }}{% if f.required %} <span class="text-danger">*</span>{% endif %}</label>
+        <select name="{{ f.name }}" class="form-select" {% if f.required %}required{% endif %}>
+            <option value="">— Select —</option>
+            {% for opt in f.options %}
+                {% if f.type == 'modelchoice' %}
+                <option value="{{ opt.pk }}" {% if opt.pk == f.value %}selected{% endif %}>{{ opt }}</option>
+                {% else %}
+                <option value="{{ opt.0 }}" {% if opt.0 == f.value %}selected{% endif %}>{{ opt.1 }}</option>
+                {% endif %}
+            {% endfor %}
+        </select>
+        {% else %}
+        <label class="form-label">{{ f.label }}{% if f.required %} <span class="text-danger">*</span>{% endif %}</label>
+        <input type="{{ f.type }}" name="{{ f.name }}" class="form-control" value="{{ f.value }}" {% if f.required %}required{% endif %}>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>

@@ -1,0 +1,33 @@
+{% csrf_token %}
+<div class="row g-3">
+    <div class="col-sm-6">
+        <label class="form-label">Scholarship Name <span class="text-danger">*</span></label>
+        <input type="text" name="name" class="form-control" placeholder="e.g. Merit Scholarship" required>
+    </div>
+    <div class="col-sm-6">
+        <label class="form-label">Student <span class="text-danger">*</span></label>
+        <select name="student" class="form-select" required>
+            <option value="">— Select Student —</option>
+            {% for st in students %}<option value="{{ st.pk }}">{{ st.student_id }} — {{ st.user.get_full_name }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="col-sm-6">
+        <label class="form-label">Amount (UGX) <span class="text-danger">*</span></label>
+        <input type="number" name="amount" class="form-control" min="0" required>
+    </div>
+    <div class="col-sm-6">
+        <label class="form-label">Sponsor</label>
+        <input type="text" name="sponsor" class="form-control" placeholder="e.g. Government, NGO…">
+    </div>
+    <div class="col-sm-6">
+        <label class="form-label">Session</label>
+        <select name="session" class="form-select">
+            <option value="">— None —</option>
+            {% for ss in sessions %}<option value="{{ ss.pk }}">{{ ss.name }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="col-12">
+        <label class="form-label">Criteria</label>
+        <textarea name="criteria" class="form-control" rows="2" placeholder="Award criteria…"></textarea>
+    </div>
+</div>

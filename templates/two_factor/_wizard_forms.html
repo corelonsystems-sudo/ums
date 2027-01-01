@@ -1,0 +1,11 @@
+<div class="tf-form">
+  {{ wizard.management_form }}
+  {% if wizard.form.non_field_errors %}
+  <ul class="errorlist">
+    {% for error in wizard.form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+  <table class="mb-2">
+    {{ wizard.form.as_table }}
+  </table>
+</div>

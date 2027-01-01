@@ -1,0 +1,11 @@
+<div class="list-entries-selector d-flex align-items-center gap-1">
+    <label class="text-muted small mb-0">Show</label>
+    <select class="form-select form-select-sm" style="width:auto;min-width:58px;" data-per-page-selector aria-label="Entries per page">
+        <option value="7" {% if per_page == "7" %}selected{% endif %}>7</option>
+        <option value="10" {% if per_page == "10" %}selected{% endif %}>10</option>
+        <option value="25" {% if per_page == "25" %}selected{% endif %}>25</option>
+        <option value="50" {% if per_page == "50" %}selected{% endif %}>50</option>
+        <option value="100" {% if per_page == "100" %}selected{% endif %}>100</option>
+    </select>
+    <span class="text-muted small">entries</span>
+</div>

@@ -1,0 +1,354 @@
+{% extends "base.html" %}
+{% block title %}Fee Structure{% endblock %}
+
+{% block extra_css %}
+<style>
+  .modal-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5); display: none;
+    justify-content: center; align-items: center; z-index: 9999;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal-content {
+    background: #fff; border-radius: 12px; max-width: 80vw; width: 80%;
+    max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+  .modal-header { padding: 20px 24px; border-bottom: 1px solid #e9ecef; }
+  .modal-body { padding: 24px; }
+  .modal-footer { padding: 16px 24px; border-top: 1px solid #e9ecef; display: flex; gap: 8px; justify-content: flex-end; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="module-directory-page">
+        <div class="module-heading">
+        <div>
+            <div class="module-breadcrumb"><a href="{% url 'dashboard' %}">Home</a> <i class="bi bi-chevron-right"></i> Finance <i class="bi bi-chevron-right"></i> Fee Structure</div>
+            <h1 class="page-title"><i class="bi bi-list-ul me-1"></i>Fee Structure</h1>
+            <p class="text-muted mb-0">Configure programme fees and billing schedules.</p>
+        </div>
+    </div>
+
+    <div class="module-layout">
+        <main>
+            {% if directory_stats %}
+            <section class="module-stat-grid" aria-label="Summary">
+                {% for s in directory_stats %}
+                <div class="module-stat {{ s.color }}"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi {{ s.icon }}"></i></span>{{ s.label }}</div><div class="module-stat-value">{{ s.value }}</div><div class="module-stat-note">{{ s.note }}</div></div>
+                {% endfor %}
+            </section>
+            {% endif %}
+
+
+
+
+<div class="card mb-3">
+    <div class="card-body py-3">
+        
+            <section class="module-panel module-filter-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-funnel me-1"></i>Find Fees</h2><span class="text-muted" style="font-size:.6rem;">Search and refine the directory</span></div>
+                <div class="module-panel-body"><form method="get" class="row g-2 align-items-end" id="filterForm">
+            <div class="col-md-2">
+                <label class="form-label mb-1" style="font-size:.8rem;">Session</label>
+                <select name="session" class="form-select form-select-sm auto-filter">
+                    <option value="">All Sessions</option>
+                    {% for s in sessions %}
+                    <option value="{{ s.pk }}" {% if session_filter == s.pk|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label mb-1" style="font-size:.8rem;">Faculty</label>
+                <select name="faculty" class="form-select form-select-sm auto-filter">
+                    <option value="">All Faculties</option>
+                    {% for f in faculties %}
+                    <option value="{{ f.pk }}" {% if faculty_filter == f.pk|stringformat:"s" %}selected{% endif %}>{{ f.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label mb-1" style="font-size:.8rem;">Programme</label>
+                <select name="programme" class="form-select form-select-sm auto-filter">
+                    <option value="">All Programmes</option>
+                    {% for p in programmes %}
+                    <option value="{{ p.pk }}" {% if programme_filter == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label mb-1" style="font-size:.8rem;">Schedule</label>
+                <select name="schedule" class="form-select form-select-sm auto-filter">
+                    <option value="">All Schedules</option>
+                    {% for val, label in schedules %}
+                    <option value="{{ val }}" {% if schedule_filter == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label mb-1" style="font-size:.8rem;">Fee Type</label>
+                <select name="type" class="form-select form-select-sm auto-filter">
+                    <option value="">All Types</option>
+                    {% for val, label in fee_types %}
+                    <option value="{{ val }}" {% if type_filter == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-1">
+                <a href="{% url 'finance:fee_structure' %}" class="btn btn-outline-secondary btn-sm">Clear</a>
+            </div>
+        </form>
+                </div>
+            </section>
+
+    </div>
+</div>
+
+<script>
+    // Auto-submit form when any filter dropdown changes
+    document.querySelectorAll('.auto-filter').forEach(function(select) {
+        select.addEventListener('change', function() {
+            document.getElementById('filterForm').submit();
+        });
+    });
+</script>
+
+<div class="card">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 px-3 py-2 border-bottom">
+        <h2 style="margin:0;color:#2d4055;font-size:.76rem;font-weight:700;"><i class="bi bi-list-ul me-1"></i>Fee Directory</h2>
+        {% include "includes/per_page_selector.html" %}
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Fee Name</th>
+                    <th>Type</th>
+                    <th>Faculty</th>
+                    <th>Programme</th>
+                    <th>Schedule</th>
+                    <th>Amount (UGX)</th>
+                    <th>Session</th>
+                    <th class="text-center">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for fee in fees %}
+                <tr>
+                    <td class="fw-medium">{{ fee.name }}</td>
+                    <td>{{ fee.get_fee_type_display }}</td>
+                    <td>
+                        {% if fee.faculties.exists %}
+                            {% for f in fee.faculties.all %}
+                                <span class="badge bg-light text-dark border">{{ f.code }}</span>{% if not forloop.last %} {% endif %}
+                            {% endfor %}
+                        {% else %}
+                            <span class="text-muted">All</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if fee.programmes.exists %}
+                            {% for p in fee.programmes.all %}
+                                <span class="badge bg-light text-dark border">{{ p.code }}</span>{% if not forloop.last %} {% endif %}
+                            {% endfor %}
+                        {% else %}
+                            <span class="text-muted">All</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if fee.schedules %}
+                            {% for s in fee.schedules %}
+                                <span class="badge bg-info text-white">{{ s|title }}</span>{% if not forloop.last %} {% endif %}
+                            {% endfor %}
+                        {% else %}
+                            <span class="text-muted">All</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end fw-bold">{{ fee.amount|floatformat:0 }}</td>
+                    <td>{{ fee.session.name }}</td>
+                    <td class="text-center">
+                        <a href="{% url 'finance:fee_structure_detail' fee.pk %}" class="btn btn-sm btn-outline-info" title="View Details">
+                            <i class="bi bi-eye"></i> View
+                        </a>
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="openModal({{ fee.pk }})" title="Edit">
+                            <i class="bi bi-pencil"></i>
+                        </button>
+                        <a href="{% url 'finance:fee_structure_delete' fee.pk %}" class="btn btn-sm btn-outline-danger" title="Delete">
+                            <i class="bi bi-trash"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="text-center text-muted py-5">
+                        <i class="bi bi-gear" style="font-size:2rem;"></i>
+                        <p class="mt-2 mb-0">No fee structure defined.</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "includes/list_pagination_footer.html" %}
+</div>
+
+<!-- Add/Edit Modal -->
+<div class="modal-overlay" id="feeModal">
+    <div class="modal-content">
+        <div class="modal-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0" id="modalTitle">Add Fee Structure</h5>
+            <button type="button" class="btn-close" onclick="closeModal()"></button>
+        </div>
+        <div class="modal-body" id="modalBody">
+            <div class="text-center py-4">
+                <div class="spinner-border text-primary" role="status"></div>
+            </div>
+        </div>
+        <div class="modal-footer" id="modalFooter">
+            <button type="button" class="btn btn-outline-secondary" onclick="closeModal()">Cancel</button>
+            <button type="button" class="btn btn-primary" id="saveBtn" onclick="submitForm()">Save</button>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentForm = null;
+
+function openModal(feeId = null) {
+    const modal = document.getElementById('feeModal');
+    const modalBody = document.getElementById('modalBody');
+    const modalTitle = document.getElementById('modalTitle');
+    
+    modal.classList.add('show');
+    modalTitle.textContent = feeId ? 'Edit Fee Structure' : 'Add Fee Structure';
+    modalBody.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-primary" role="status"></div></div>';
+    
+    const url = feeId 
+        ? `/finance/fee-structure/${feeId}/edit/`
+        : `/finance/fee-structure/create/`;
+    
+    fetch(url)
+        .then(response => response.text())
+        .then(html => {
+            modalBody.innerHTML = html;
+
+            // Re-execute inline scripts loaded via AJAX and preserve non-JS script types like application/json
+            modalBody.querySelectorAll('script').forEach(oldScript => {
+                const newScript = document.createElement('script');
+                for (let i = 0; i < oldScript.attributes.length; i++) {
+                    const attr = oldScript.attributes[i];
+                    newScript.setAttribute(attr.name, attr.value);
+                }
+                if (oldScript.src) {
+                    newScript.src = oldScript.src;
+                    newScript.async = false;
+                } else {
+                    newScript.textContent = oldScript.textContent;
+                }
+                oldScript.parentNode.replaceChild(newScript, oldScript);
+            });
+
+            currentForm = modalBody.querySelector('form');
+            if (currentForm) {
+                currentForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    submitForm();
+                });
+            }
+        })
+        .catch(error => {
+            modalBody.innerHTML = '<div class="alert alert-danger">Error loading form</div>';
+        });
+}
+
+function closeModal() {
+    const modal = document.getElementById('feeModal');
+    modal.classList.remove('show');
+    currentForm = null;
+}
+
+function submitForm() {
+    if (!currentForm) return;
+    
+    const formData = new FormData(currentForm);
+    const submitBtn = document.getElementById('saveBtn');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Saving...';
+    
+    fetch(currentForm.action || window.location.href, {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            closeModal();
+            window.location.reload();
+        } else {
+            const modalBody = document.getElementById('modalBody');
+            modalBody.innerHTML = '<div class="alert alert-danger">' + data.message + '</div>';
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Save';
+        }
+    })
+    .catch(error => {
+        const modalBody = document.getElementById('modalBody');
+        modalBody.innerHTML = '<div class="alert alert-danger">Error saving data</div>';
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Save';
+    });
+}
+
+// Close modal when clicking outside
+document.getElementById('feeModal').addEventListener('click', function(e) {
+    if (e.target === this) {
+        closeModal();
+    }
+});
+</script>
+
+        </main>
+        <aside class="module-aside">
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-lightning-charge me-1"></i>Quick Actions</h2></div>
+                <div class="module-panel-body">
+                    <div class="quick-actions-grid">
+                        <button type="button" class="quick-action" style="background:#fff;border:1px solid #edf1f5;cursor:pointer;" onclick="window.print()"><i class="bi bi-printer"></i>Print List</button>
+                        
+                        <button type="button" class="quick-action" style="background:#fff;border:1px solid #edf1f5;cursor:pointer;" onclick="exportTableToCSV('export.csv')"><i class="bi bi-download"></i>Export List</button>
+                        
+                        <a class="quick-action" href="{% url 'finance:fee_structure_create' %}"><i class="bi bi-plus-circle"></i>New Fee</a>
+                        <a class="quick-action" href="{% url 'finance:dashboard' %}"><i class="bi bi-speedometer2"></i>Finance Overview</a>
+                        <a class="quick-action" href="{% url 'finance:invoice_list' %}"><i class="bi bi-receipt"></i>Invoices</a>
+                        <a class="quick-action" href="{% url 'finance:students' %}"><i class="bi bi-people"></i>Student Finance</a>
+                    </div>
+                </div>
+            </section>
+            {% if page_obj %}
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-bar-chart me-1"></i>Summary</h2></div>
+                <div class="module-panel-body">
+                    <div class="d-flex justify-content-between align-items-center py-1 border-bottom"><span class="text-muted">Total Records</span><strong>{{ page_obj.paginator.count }}</strong></div>
+                    <div class="d-flex justify-content-between align-items-center py-1"><span class="text-muted">Page</span><strong>{{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</strong></div>
+                </div>
+            </section>
+            {% endif %}
+                    {% if recent_items %}
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-clock-history me-1"></i>Recently Added</h2></div>
+                <div class="module-panel-body">
+                    {% for item in recent_items %}
+                    <div class="d-flex align-items-center gap-2 py-1 {% if not forloop.last %}border-bottom{% endif %}">
+                        <i class="bi bi-dot text-muted"></i>
+                        <span class="text-truncate" style="font-size:.68rem;">{{ item }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endif %}
+        </aside>
+    </div>
+</div>
+{% endblock %}

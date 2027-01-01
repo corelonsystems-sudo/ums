@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Faculties{% endblock %}
+
+{% block content %}
+<div class="module-directory-page">
+    <div class="module-heading">
+        <div>
+            <div class="module-breadcrumb"><a href="{% url 'dashboard' %}">Home</a> <i class="bi bi-chevron-right"></i> Academics <i class="bi bi-chevron-right"></i> Faculties</div>
+            <h1 class="page-title"><i class="bi bi-building me-1"></i>Faculties</h1>
+            <p class="text-muted mb-0">Manage university faculties, colleges, departments, and academic leadership.</p>
+        </div>
+        {% if user.is_admin or user.is_registrar or user.is_superuser %}
+        <div class="module-heading-actions">
+            <a href="{% url 'academics:faculty_create' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>Add Faculty</a>
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="module-layout">
+        <main>
+            <section class="module-stat-grid" aria-label="Faculty totals">
+                <div class="module-stat stat-blue"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-building"></i></span>Total Faculties</div><div class="module-stat-value">{{ total_faculties|default:0 }}</div><div class="module-stat-note">In the institution</div></div>
+                <div class="module-stat stat-green"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-check-circle"></i></span>Active</div><div class="module-stat-value">{{ active_faculties|default:0 }}</div><div class="module-stat-note">Currently active</div></div>
+                <div class="module-stat stat-purple"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-diagram-3"></i></span>Departments</div><div class="module-stat-value">{{ total_departments|default:0 }}</div><div class="module-stat-note">Across faculties</div></div>
+                <div class="module-stat stat-orange"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-journal-bookmark"></i></span>Programmes</div><div class="module-stat-value">{{ total_programmes|default:0 }}</div><div class="module-stat-note">Linked programmes</div></div>
+                <div class="module-stat stat-pink"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-people"></i></span>Students</div><div class="module-stat-value">{{ total_students|default:0 }}</div><div class="module-stat-note">Students in faculties</div></div>
+            </section>
+
+            <section class="module-panel module-filter-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-funnel me-1"></i>Find Faculties</h2><span class="text-muted small">Filter faculty records</span></div>
+                <div class="module-panel-body">
+                    <form method="get" class="module-filter-grid">
+                        <div>
+                            <label class="form-label" for="faculty-search">Name or code</label>
+                            <input id="faculty-search" type="search" name="search" class="form-control form-control-sm" placeholder="Search faculties" value="{{ search }}">
+                        </div>
+                        <div>
+                            <label class="form-label" for="faculty-status">Status</label>
+                            <select id="faculty-status" name="status" class="form-select form-select-sm">
+                                <option value="">All statuses</option>
+                                <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+                                <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label" for="faculty-dean">Dean</label>
+                            <select id="faculty-dean" name="dean" class="form-select form-select-sm">
+                                <option value="">All deans</option>
+                                {% for dean in deans %}<option value="{{ dean.id }}" {% if dean_filter == dean.id|stringformat:"s" %}selected{% endif %}>{{ dean.get_full_name|default:dean.username }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label" for="faculty-campus">Campus</label>
+                            <select id="faculty-campus" name="campus" class="form-select form-select-sm">
+                                <option value="">All campuses</option>
+                                {% for campus in campuses %}<option value="{{ campus.id }}" {% if campus_filter == campus.id|stringformat:"s" %}selected{% endif %}>{{ campus.name }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="module-filter-actions">
+                            <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>Search</button>
+                            <a href="{% url 'academics:faculty_list' %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</a>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-grid me-1"></i>Faculties List</h2><div class="d-flex align-items-center gap-2"><span class="text-muted small">{{ page_obj.paginator.count }} records</span>{% include "includes/per_page_selector.html" %}</div></div>
+                <div class="module-panel-body">
+                    <div class="row g-2">
+                        {% for faculty in faculties %}
+                        <div class="col-md-6 col-xl-4">
+                            <div class="card p-3 h-100 mb-0">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="recent-item-icon"><i class="bi bi-building"></i></span>
+                                        <div><div class="recent-item-name">{{ faculty.code }}</div><div class="recent-item-date">{% if faculty.is_active %}Active{% else %}Inactive{% endif %}</div></div>
+                                    </div>
+                                    {% if user.is_admin or user.is_registrar or user.is_superuser %}
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm btn-outline-secondary border-0" data-bs-toggle="dropdown" aria-label="Faculty actions"><i class="bi bi-three-dots-vertical"></i></button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            <li><a class="dropdown-item" href="{% url 'academics:faculty_edit' faculty.pk %}"><i class="bi bi-pencil me-2"></i>Edit</a></li>
+                                            <li><a class="dropdown-item text-danger" href="{% url 'academics:faculty_delete' faculty.pk %}"><i class="bi bi-trash me-2"></i>Delete</a></li>
+                                        </ul>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                <h6 class="fw-bold mb-1">{{ faculty.name }}</h6>
+                                <p class="text-muted small mb-2">{{ faculty.description|truncatechars:80|default:"No description available." }}</p>
+                                <div class="row g-1 text-center mb-2 small">
+                                    <div class="col-4 border-end"><div class="fw-bold">{{ faculty.departments.count }}</div><small class="text-muted">Depts</small></div>
+                                    <div class="col-4 border-end"><div class="fw-bold">{{ faculty.programme_count|default:0 }}</div><small class="text-muted">Progs</small></div>
+                                    <div class="col-4"><div class="fw-bold">{{ faculty.student_count|default:0 }}</div><small class="text-muted">Students</small></div>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center mt-auto">
+                                    <small class="text-muted"><i class="bi bi-geo-alt me-1"></i>{{ faculty.campus.name|default:"No campus" }}</small>
+                                    <a href="{% url 'academics:faculty_detail' faculty.pk %}" class="btn btn-outline-primary btn-sm">Details</a>
+                                </div>
+                                {% if faculty.dean %}<small class="text-muted d-block mt-2"><i class="bi bi-person-badge me-1"></i>Dean: {{ faculty.dean.get_full_name|default:faculty.dean.username }}</small>{% endif %}
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="col-12"><div class="module-empty"><i class="bi bi-building"></i>No faculties match these filters.</div></div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% include "includes/list_pagination_footer.html" %}
+            </section>
+        </main>
+
+        <aside class="module-aside">
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-lightning-charge me-1"></i>Quick Actions</h2></div>
+                <div class="module-panel-body">
+                    <div class="quick-actions-grid">
+                        <button type="button" class="quick-action" style="background:#fff;border:1px solid #edf1f5;cursor:pointer;" onclick="exportTableToCSV('export.csv')"><i class="bi bi-download"></i>Export List</button>
+                        
+                        {% if user.is_admin or user.is_registrar or user.is_superuser %}
+                        <a class="quick-action add-action" href="{% url 'academics:faculty_create' %}"><i class="bi bi-plus-circle"></i>Add Faculty</a>
+                        {% endif %}
+                        <a class="quick-action" href="{% url 'academics:programme_list' %}"><i class="bi bi-journal-bookmark"></i>Programmes</a>
+                        <a class="quick-action" href="{% url 'academics:course_list' %}"><i class="bi bi-book"></i>Courses</a>
+                        <button type="button" onclick="window.print()" class="quick-action" type="button" onclick="window.print()"><i class="bi bi-printer"></i>Print List</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-bar-chart-line me-1"></i>Faculty Summary</h2><span class="text-muted small">Current</span></div>
+                <div class="module-panel-body summary-list">
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-building"></i>Total faculties</span><span class="summary-value">{{ total_faculties|default:0 }}</span></div>
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-check-circle"></i>Active</span><span class="summary-value">{{ active_faculties|default:0 }}</span></div>
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-diagram-3"></i>Departments</span><span class="summary-value">{{ total_departments|default:0 }}</span></div>
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-journal-bookmark"></i>Programmes</span><span class="summary-value">{{ total_programmes|default:0 }}</span></div>
+                </div>
+            </section>
+
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-clock-history me-1"></i>Recent Faculties</h2></div>
+                <div class="module-panel-body recent-list">
+                    {% for faculty in recent_faculties %}
+                    <div class="recent-item">
+                        <span class="recent-item-icon"><i class="bi bi-building"></i></span>
+                        <div class="recent-item-copy"><div class="recent-item-name">{{ faculty.name }}</div><div class="recent-item-date">{{ faculty.code }} · {{ faculty.departments.count }} departments</div></div>
+                    </div>
+                    {% empty %}
+                    <div class="text-muted small">No faculty records yet.</div>
+                    {% endfor %}
+                </div>
+            </section>
+        </aside>
+    </div>
+</div>
+{% endblock %}

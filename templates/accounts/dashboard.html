@@ -1,0 +1,1475 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Uniform card heights and transparent style for stat cards */
+    .stat-card {
+        height: 80px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: center !important;
+        background: transparent !important;
+        border: none !important;
+        padding: 0.75rem !important;
+    }
+
+    /* Add subtle right divider between stat columns, but remove on the row's last column */
+    .row > [class*="col-"] .stat-card {
+        border-right: 1px solid #dee2e6 !important;
+    }
+    .row > [class*="col-"]:last-child .stat-card {
+        border-right: none !important;
+  }
+    .dashboard-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 1rem; }
+    .dashboard-breadcrumb { color: #8a98a9; font-size: .72rem; }
+    .dashboard-heading .page-title { margin: .18rem 0 .2rem; }
+    .dashboard-welcome { margin: 0; color: #748397; font-size: .75rem; }
+    .dashboard-last-login { color: #8995a3; font-size: .65rem; white-space: nowrap; }
+    .admin-kpi-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .55rem; margin-bottom: .8rem; }
+    .admin-kpi { position: relative; min-height: 92px; padding: .68rem .72rem; overflow: hidden; border: 1px solid #e7edf3; border-radius: .65rem; background: #fff; box-shadow: 0 3px 12px rgba(20,45,70,.035); }
+    .admin-kpi-label { max-width: calc(100% - 28px); color: #7f8d9e; font-size: .63rem; font-weight: 650; }
+    .admin-kpi-value { margin-top: .38rem; color: #223449; font-size: 1.28rem; font-weight: 750; line-height: 1.1; }
+    .admin-kpi-note { margin-top: .18rem; color: #9aa6b2; font-size: .57rem; }
+    .admin-kpi-icon { position: absolute; top: .65rem; right: .65rem; display: inline-flex; width: 25px; height: 25px; align-items: center; justify-content: center; border-radius: .42rem; background: rgba(30,58,95,.09); color: var(--primary-color); font-size: .75rem; }
+    .admin-dashboard-layout { display: grid; grid-template-columns: minmax(0, 1fr) 255px; gap: .75rem; align-items: start; }
+    .admin-dashboard-main, .admin-dashboard-aside { display: grid; gap: .75rem; min-width: 0; }
+    .admin-dashboard-card { overflow: hidden; border: 1px solid #e7edf3; border-radius: .65rem; background: #fff; box-shadow: 0 3px 12px rgba(20,45,70,.035); }
+    .admin-dashboard-card-header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .62rem .75rem; border-bottom: 1px solid #edf1f5; }
+    .admin-dashboard-card-header h2 { margin: 0; color: #2d4055; font-size: .76rem; font-weight: 700; }
+    .admin-dashboard-card-body { padding: .7rem .75rem; }
+    .admin-quick-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+    .admin-quick-link { display: flex; min-height: 61px; flex-direction: column; align-items: center; justify-content: center; gap: .28rem; border: 1px solid #edf1f5; border-radius: .5rem; color: #5f7084; font-size: .6rem; font-weight: 600; text-align: center; }
+    .admin-quick-link:hover { border-color: #cad8e7; background: #f8fbff; color: var(--primary-color); }
+    .admin-quick-link i { display: inline-flex; width: 25px; height: 25px; align-items: center; justify-content: center; border-radius: .4rem; background: rgba(30,58,95,.09); color: var(--primary-color); font-size: .76rem; }
+    .admin-summary-list, .admin-activity-list { display: grid; gap: .55rem; }
+    .admin-summary-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; color: #718094; font-size: .65rem; }
+    .admin-summary-row strong { color: #34485f; }
+    .admin-activity { display: flex; align-items: flex-start; gap: .45rem; }
+    .admin-activity-icon { display: inline-flex; width: 24px; height: 24px; flex: 0 0 24px; align-items: center; justify-content: center; border-radius: .38rem; background: rgba(30,58,95,.08); color: var(--primary-color); font-size: .68rem; }
+    .admin-activity-copy { min-width: 0; flex: 1; }
+    .admin-activity-text { color: #516174; font-size: .62rem; line-height: 1.35; overflow-wrap: anywhere; }
+    .admin-activity-time { margin-top: .08rem; color: #9aa5b1; font-size: .56rem; }
+    .admin-student-table { min-width: 560px; margin: 0; }
+    .admin-student-table th { padding: .55rem .6rem; background: #f9fbfd; color: #8190a0; font-size: .59rem; text-transform: uppercase; letter-spacing: .025em; white-space: nowrap; }
+    .admin-student-table td { padding: .5rem .6rem; border-color: #f0f3f6; color: #46576a; font-size: .65rem; vertical-align: middle; }
+    .admin-student-table tbody tr:hover { background: #fbfdff; }
+    .admin-student-name { color: #2c3d51; font-weight: 650; }
+    /* Compact dashboard styling aligned with the student-detail pages */
+    .content-wrapper { padding-top: .45rem; color: #4d5e72; font-size: .61rem; }
+    .content-wrapper .dashboard-heading { gap: 12px; margin-bottom: 8px; }
+    .content-wrapper .dashboard-breadcrumb { margin-bottom: 2px; color: #8793a1; font-size: .62rem; }
+    .content-wrapper .dashboard-breadcrumb i { font-size: .52rem; }
+    .content-wrapper .dashboard-heading .page-title { margin: 0 0 1px; color: #253b52; font-size: 1.1rem; font-weight: 750; }
+    .content-wrapper .dashboard-heading .page-title i { color: #1e3a5f; font-size: .95rem; }
+    .content-wrapper .dashboard-welcome { margin-top: 1px; color: #8793a1; font-size: .62rem; }
+    .content-wrapper .dashboard-welcome strong { color: #405269; }
+    .content-wrapper .dashboard-welcome .badge { padding: 2px 6px; font-size: .53rem; }
+    .content-wrapper .dashboard-last-login { color: #8995a3; font-size: .58rem; }
+    .content-wrapper .admin-kpi-grid { gap: 7px; margin-bottom: 10px; }
+    .content-wrapper .admin-kpi { min-height: 64px; padding: 8px 9px; border-radius: 8px; box-shadow: 0 3px 12px rgba(20,45,70,.03); }
+    .content-wrapper .admin-kpi-label { max-width: calc(100% - 23px); overflow: hidden; color: #8793a1; font-size: .52rem; font-weight: 700; letter-spacing: .035em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+    .content-wrapper .admin-kpi-value { margin-top: 2px; color: #2d4055; font-size: .95rem; font-weight: 750; line-height: 1.1; }
+    .content-wrapper .admin-kpi-note { margin-top: 2px; overflow: hidden; color: #96a1ae; font-size: .52rem; text-overflow: ellipsis; white-space: nowrap; }
+    .content-wrapper .admin-kpi-icon { top: 8px; right: 8px; width: 20px; height: 20px; border-radius: 50%; font-size: .62rem; }
+    .content-wrapper .admin-dashboard-layout { grid-template-columns: minmax(0, 1fr) minmax(190px, 250px); gap: 12px; }
+    .content-wrapper .admin-dashboard-main, .content-wrapper .admin-dashboard-aside { gap: 10px; }
+    .content-wrapper .admin-dashboard-card { border-radius: 8px; box-shadow: 0 3px 12px rgba(20,45,70,.03); }
+    .content-wrapper .admin-dashboard-card-header { padding: 8px 10px; }
+    .content-wrapper .admin-dashboard-card-header h2 { color: #2d4055; font-size: .75rem; }
+    .content-wrapper .admin-dashboard-card-header h2 i { color: #1e3a5f; font-size: .72rem; }
+    .content-wrapper .admin-dashboard-card-header .text-muted { color: #8793a1 !important; font-size: .55rem !important; }
+    .content-wrapper .admin-dashboard-card-body { padding: 8px 10px; }
+    .content-wrapper .admin-quick-grid { gap: 5px; }
+    .content-wrapper .admin-quick-link { min-height: 54px; gap: 4px; border-radius: 6px; color: #5f7084; font-size: .56rem; text-decoration: none; }
+    .content-wrapper .admin-quick-link:hover { color: #1e3a5f; }
+    .content-wrapper .admin-quick-link i { width: 22px; height: 22px; border-radius: 5px; color: #1e3a5f; font-size: .72rem; }
+    .content-wrapper .admin-summary-list, .content-wrapper .admin-activity-list { gap: 0; }
+    .content-wrapper .admin-summary-row { padding: 5px 0; border-bottom: 1px solid #f0f3f6; color: #718094; font-size: .62rem; }
+    .content-wrapper .admin-summary-row:last-child { border-bottom: 0; }
+    .content-wrapper .admin-summary-row i { color: #1e3a5f; font-size: .64rem; }
+    .content-wrapper .admin-summary-row strong { color: #405269; }
+    .content-wrapper .admin-activity { padding: 5px 0; border-bottom: 1px solid #f0f3f6; gap: 6px; }
+    .content-wrapper .admin-activity:last-child { border-bottom: 0; }
+    .content-wrapper .admin-activity-icon { width: 22px; height: 22px; flex-basis: 22px; border-radius: 5px; font-size: .62rem; }
+    .content-wrapper .admin-activity-text { color: #4d5e72; font-size: .6rem; line-height: 1.35; }
+    .content-wrapper .admin-activity-time { display: block; margin-top: 1px; color: #96a1ae; font-size: .53rem; }
+    .content-wrapper .row.g-3 { --bs-gutter-x: .65rem; --bs-gutter-y: .65rem; }
+    .content-wrapper .row.g-3.mb-3, .content-wrapper .row.g-4.mb-4 { margin-bottom: .65rem !important; }
+    .content-wrapper .card { margin-bottom: 10px; border: 1px solid #e7edf3; border-radius: 8px; background: #fff; box-shadow: 0 3px 12px rgba(20,45,70,.03); }
+    .content-wrapper .card-header { padding: 8px 10px; border-bottom-color: #edf1f5; background: #fff; color: #2d4055; font-size: .75rem; font-weight: 700; }
+    .content-wrapper .card-header i { margin-right: 4px; color: #1e3a5f; font-size: .72rem; }
+    .content-wrapper .card-body { padding: 8px 10px; color: #4d5e72; font-size: .61rem; }
+    .content-wrapper .card-body.p-0 { padding: 0; }
+    .content-wrapper .card .text-muted, .content-wrapper .admin-dashboard-card .text-muted { color: #8793a1 !important; }
+    .content-wrapper .btn { padding: 4px 8px; border-radius: 5px; font-size: .6rem; font-weight: 650; }
+    .content-wrapper .btn-sm { padding: 3px 7px; font-size: .58rem; }
+    .content-wrapper .btn-outline-primary, .content-wrapper .btn-outline-secondary { border-width: 1px; }
+    .content-wrapper .d-grid.gap-2 { gap: 5px !important; }
+    .content-wrapper .badge { padding: .32em .48em; border-radius: 4px; font-size: .53rem; font-weight: 600; letter-spacing: .02em; }
+    .content-wrapper .table { margin-bottom: 0; background: transparent; color: #4d5e72; font-size: .61rem; }
+    .content-wrapper .table th { padding: 7px 6px; border-bottom-color: #e9eef3; background: #f9fbfd; color: #8190a0; font-size: .56rem; font-weight: 700; letter-spacing: .035em; }
+    .content-wrapper .table td { padding: 7px 6px; border-color: #f0f3f6; color: #4d5e72; font-size: .61rem; }
+    .content-wrapper .table tbody tr:hover { background-color: #fbfdff; transform: none; }
+    .content-wrapper .table tbody tr:last-child td { border-bottom: 0; }
+    .content-wrapper .table td.py-4 { padding-top: 14px !important; padding-bottom: 14px !important; }
+    .content-wrapper .table small { font-size: .55rem; }
+    .content-wrapper .stat-card { height: 64px !important; padding: 8px 9px !important; border-radius: 8px; }
+    .content-wrapper .stat-card .stat-label, .content-wrapper .stat-card p { overflow: hidden; color: #8793a1; font-size: .52rem; font-weight: 700; letter-spacing: .035em; text-overflow: ellipsis; white-space: nowrap; }
+    .content-wrapper .stat-card .stat-value, .content-wrapper .stat-card h3 { color: #2d4055; font-size: .95rem !important; font-weight: 750; line-height: 1.1; }
+    .content-wrapper .stat-card .stat-icon { right: 8px; bottom: 5px; font-size: 1.35rem; opacity: .1; }
+    .content-wrapper .form-control, .content-wrapper .form-select { min-height: 30px; padding: 3px 7px; border: 1px solid #dbe4ec; border-radius: 5px; color: #405269; font-size: .62rem; box-shadow: none; }
+    .content-wrapper .form-label { margin-bottom: 2px; color: #8793a1; font-size: .52rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+    .content-wrapper .list-group-item { padding: 7px 9px; color: #4d5e72; font-size: .61rem; }
+    .content-wrapper .alert { padding: 7px 10px; font-size: .61rem; }
+    .content-wrapper .pagination .page-link { padding: 2px 7px; font-size: .58rem; }
+    .content-wrapper canvas { max-height: 260px; }
+    @media (max-width: 1199.98px) { .admin-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .admin-dashboard-layout { grid-template-columns: minmax(0, 1fr) 235px; } }
+    @media (max-width: 767.98px) { .dashboard-heading { align-items: flex-start; flex-direction: column; } .admin-dashboard-layout { grid-template-columns: 1fr; } .admin-dashboard-aside { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 575.98px) { .admin-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .admin-dashboard-aside { grid-template-columns: 1fr; } }
+    .content-wrapper .admin-chart-grid { display: grid; grid-template-columns: repeat(50, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
+    .content-wrapper .admin-chart-grid > .admin-dashboard-card { grid-column: span 25; }
+    .content-wrapper .admin-chart-grid > .admin-dashboard-card.admin-chart-card-wide { grid-column: span 36; }
+    .content-wrapper .admin-chart-grid > .admin-dashboard-card.admin-chart-card-compact { grid-column: span 14; }
+    .content-wrapper .admin-chart-grid > .admin-dashboard-card.admin-chart-card-full { grid-column: 1 / -1; }
+    .content-wrapper .admin-chart-card-body { padding: 8px 10px 10px; }
+    .content-wrapper .admin-chart-canvas { position: relative; height: 178px; }
+    .content-wrapper .admin-chart-canvas canvas { width: 100% !important; height: 100% !important; max-height: none; }
+    .content-wrapper .admin-donut-center { position: absolute; top: 44%; left: 50%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; }
+    .content-wrapper .admin-donut-center strong { display: block; color: #2d4055; font-size: 1rem; line-height: 1; }
+    .content-wrapper .admin-donut-center span { display: block; margin-top: 2px; color: #8793a1; font-size: .52rem; text-transform: uppercase; }
+    @media (max-width: 767.98px) { .content-wrapper .admin-chart-grid { grid-template-columns: 1fr; } .content-wrapper .admin-chart-grid > .admin-dashboard-card, .content-wrapper .admin-chart-grid > .admin-dashboard-card.admin-chart-card-wide, .content-wrapper .admin-chart-grid > .admin-dashboard-card.admin-chart-card-compact, .content-wrapper .admin-chart-grid > .admin-dashboard-card.admin-chart-card-full { grid-column: auto; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-heading">
+    <div>
+        <div class="dashboard-breadcrumb">Home <i class="bi bi-chevron-right"></i> Dashboard</div>
+        <h1 class="page-title"><i class="bi bi-speedometer2"></i> Dashboard</h1>
+        <p class="dashboard-welcome">Welcome back, <strong>{{ user.get_full_name|default:user.username }}</strong>
+            <span class="badge bg-primary ms-1">{{ user.get_role_display }}</span>
+        </p>
+    </div>
+    <small class="dashboard-last-login">Last login · {{ user.last_login|date:"D, d M Y H:i" }}</small>
+</div>
+
+<!-- ═══════════════════════════════════════════════ ADMIN DASHBOARD -->
+{% if dashboard_type == 'admin' %}
+<div class="admin-dashboard-layout">
+    <main class="admin-dashboard-main">
+<section class="admin-kpi-grid" aria-label="University summary">
+    <div class="admin-kpi"><span class="admin-kpi-icon"><i class="bi bi-mortarboard"></i></span><div class="admin-kpi-label">Active Students</div><div class="admin-kpi-value">{{ total_students|default:0 }}</div><div class="admin-kpi-note">Current student records</div></div>
+    <div class="admin-kpi"><span class="admin-kpi-icon"><i class="bi bi-person-badge"></i></span><div class="admin-kpi-label">Staff</div><div class="admin-kpi-value">{{ total_staff|default:0 }}</div><div class="admin-kpi-note">Staff profiles</div></div>
+    <div class="admin-kpi"><span class="admin-kpi-icon"><i class="bi bi-bank"></i></span><div class="admin-kpi-label">Faculties</div><div class="admin-kpi-value">{{ total_faculties|default:0 }}</div><div class="admin-kpi-note">Academic faculties</div></div>
+    <div class="admin-kpi"><span class="admin-kpi-icon"><i class="bi bi-building"></i></span><div class="admin-kpi-label">Departments</div><div class="admin-kpi-value">{{ total_departments|default:0 }}</div><div class="admin-kpi-note">Academic departments</div></div>
+    <div class="admin-kpi"><span class="admin-kpi-icon"><i class="bi bi-journal-bookmark"></i></span><div class="admin-kpi-label">Programmes</div><div class="admin-kpi-value">{{ total_programmes|default:0 }}</div><div class="admin-kpi-note">Academic programmes</div></div>
+    <div class="admin-kpi"><span class="admin-kpi-icon"><i class="bi bi-book"></i></span><div class="admin-kpi-label">Courses</div><div class="admin-kpi-value">{{ total_courses|default:0 }}</div><div class="admin-kpi-note">Available in catalog</div></div>
+</section>
+
+<section class="admin-chart-grid" aria-label="University analytics">
+
+    <section class="admin-dashboard-card">
+        <div class="admin-dashboard-card-header">
+            <h2><i class="bi bi-gender-ambiguous me-1"></i>Male vs Female</h2>
+            <span class="text-muted small">Students</span>
+        </div>
+        <div class="admin-dashboard-card-body admin-chart-card-body">
+            <div class="admin-chart-canvas">
+                <canvas id="adminGenderChart" aria-label="Male versus female students chart"></canvas>
+                <div class="admin-donut-center"><strong>{{ admin_gender_total|default:0 }}</strong><span>Students</span></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="admin-dashboard-card">
+        <div class="admin-dashboard-card-header">
+            <h2><i class="bi bi-bar-chart me-1"></i>Faculties vs Active Students</h2>
+            <span class="text-muted small">Active students</span>
+        </div>
+        <div class="admin-dashboard-card-body admin-chart-card-body">
+            <div class="admin-chart-canvas"><canvas id="adminFacultyChart" aria-label="Faculties versus active students chart"></canvas></div>
+        </div>
+    </section>
+    <section class="admin-dashboard-card admin-chart-card-wide">
+        <div class="admin-dashboard-card-header">
+            <h2><i class="bi bi-graph-up me-1"></i>Student Growth Trend</h2>
+            <span class="text-muted small">By academic year</span>
+        </div>
+        <div class="admin-dashboard-card-body admin-chart-card-body">
+            <div class="admin-chart-canvas"><canvas id="adminStudentTrendChart" aria-label="Student growth trend chart"></canvas></div>
+        </div>
+    </section>
+
+    <section class="admin-dashboard-card admin-chart-card-compact">
+        <div class="admin-dashboard-card-header">
+            <h2><i class="bi bi-bar-chart-steps me-1"></i>Students by Study Year</h2>
+            <span class="text-muted small">Active students</span>
+        </div>
+        <div class="admin-dashboard-card-body admin-chart-card-body">
+            <div class="admin-chart-canvas"><canvas id="adminStudyYearChart" aria-label="Students by study year chart"></canvas></div>
+        </div>
+    </section>
+
+
+
+
+
+</section>
+{{ admin_trend_labels|json_script:"admin-trend-labels-data" }}
+{{ admin_registered_data|json_script:"admin-registered-data" }}
+{{ admin_application_data|json_script:"admin-application-data" }}
+{{ admin_enrollment_data|json_script:"admin-enrollment-data" }}
+{{ admin_gender_labels|json_script:"admin-gender-labels-data" }}
+{{ admin_gender_data|json_script:"admin-gender-data" }}
+{{ admin_faculty_labels|json_script:"admin-faculty-labels-data" }}
+{{ admin_faculty_data|json_script:"admin-faculty-data" }}
+{{ admin_study_year_labels|json_script:"admin-study-year-labels-data" }}
+{{ admin_study_year_data|json_script:"admin-study-year-data" }}
+
+    </main>
+
+    <aside class="admin-dashboard-aside">
+        <section class="admin-dashboard-card">
+            <div class="admin-dashboard-card-header"><h2><i class="bi bi-lightning-charge me-1"></i>Quick Actions</h2></div>
+            <div class="admin-dashboard-card-body admin-quick-grid">
+                <a href="{% url 'accounts:register_user' %}" class="admin-quick-link"><i class="bi bi-person-plus"></i>Create User</a>
+                <a href="{% url 'students:student_list' %}" class="admin-quick-link"><i class="bi bi-mortarboard"></i>Students</a>
+                <a href="{% url 'students:admission_list' %}" class="admin-quick-link"><i class="bi bi-clipboard-check"></i>Admissions</a>
+                <a href="{% url 'academics:programme_list' %}" class="admin-quick-link"><i class="bi bi-journal-bookmark"></i>Programmes</a>
+                <a href="{% url 'academics:course_list' %}" class="admin-quick-link"><i class="bi bi-book"></i>Courses</a>
+                <a href="{% url 'finance:dashboard' %}" class="admin-quick-link"><i class="bi bi-cash-stack"></i>Finance</a>
+                <a href="{% url 'reports:dashboard' %}" class="admin-quick-link"><i class="bi bi-graph-up"></i>Reports</a>
+                <a href="{% url 'communications:announcements' %}" class="admin-quick-link"><i class="bi bi-megaphone"></i>Announcements</a>
+            </div>
+        </section>
+
+        <section class="admin-dashboard-card">
+            <div class="admin-dashboard-card-header"><h2><i class="bi bi-bar-chart-line me-1"></i>Today's Summary</h2><span class="text-muted small">{{ today|date:"M j" }}</span></div>
+            <div class="admin-dashboard-card-body admin-summary-list">
+                <div class="admin-summary-row"><span><i class="bi bi-people me-1"></i>Active students</span><strong>{{ total_students|default:0 }}</strong></div>
+                <div class="admin-summary-row"><span><i class="bi bi-person-plus me-1"></i>Added today</span><strong>{{ new_students_today|default:0 }}</strong></div>
+                <div class="admin-summary-row"><span><i class="bi bi-clipboard-check me-1"></i>Pending admissions</span><strong>{{ pending_admissions|default:0 }}</strong></div>
+                <div class="admin-summary-row"><span><i class="bi bi-receipt me-1"></i>Pending invoices</span><strong>{{ pending_invoices|default:0 }}</strong></div>
+                <div class="admin-summary-row"><span><i class="bi bi-calendar3 me-1"></i>Current session</span><strong>{{ current_session.name|default:"Not set" }}</strong></div>
+            </div>
+        </section>
+    </aside>
+</div>
+<!-- ═══════════════════════════════════════════ REGISTRAR DASHBOARD -->
+{% elif dashboard_type == 'registrar' %}
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-label">Students</div>
+            <div class="stat-value">{{ total_students }}</div>
+            <i class="bi bi-people stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-label">Faculties</div>
+            <div class="stat-value">{{ total_faculties }}</div>
+            <i class="bi bi-building stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-label">Departments</div>
+            <div class="stat-value">{{ total_departments }}</div>
+            <i class="bi bi-columns-gap stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-label">Programmes</div>
+            <div class="stat-value">{{ total_programmes }}</div>
+            <i class="bi bi-bookmark stat-icon"></i>
+        </div>
+    </div>
+</div>
+
+<!-- Registrar Charts Row -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-lg-8">
+        <div class="card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="section-hdr">Admissions Trend (Last 12 months)</span>
+                <small class="text-muted">Admissions by month</small>
+            </div>
+            <canvas id="registrarAdmissionsChart" height="100"></canvas>
+        </div>
+    </div>
+    <div class="col-12 col-lg-4">
+        <div class="card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="section-hdr">Programme Distribution</span>
+                <small class="text-muted">Students per programme</small>
+            </div>
+            <canvas id="registrarProgrammesChart" height="200"></canvas>
+        </div>
+    </div>
+</div>
+<div class="row g-3">
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-lightning-charge"></i> Quick Actions</div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{% url 'students:admission_list' %}" class="btn btn-outline-primary"><i class="bi bi-clipboard-check me-1"></i> Review Admissions</a>
+                    <a href="{% url 'students:student_list' %}" class="btn btn-outline-primary"><i class="bi bi-mortarboard me-1"></i> All Students</a>
+                    <a href="{% url 'academics:session_list' %}" class="btn btn-outline-primary"><i class="bi bi-calendar3 me-1"></i> Academic Sessions</a>
+                    <a href="{% url 'academics:department_list' %}" class="btn btn-outline-primary"><i class="bi bi-building me-1"></i> Departments</a>
+                    <a href="{% url 'reports:dashboard' %}" class="btn btn-outline-primary"><i class="bi bi-graph-up me-1"></i> Reports</a>
+                </div>
+            </div>
+        </div>
+        {% if current_session %}
+        <div class="card mt-2">
+            <div class="card-header"><i class="bi bi-calendar-check"></i> Current Session</div>
+            <div class="card-body text-center">
+                <div class="fw-bold text-primary">{{ current_session.name }}</div>
+                <span class="badge bg-success mt-1">Active</span>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    <div class="col-md-5">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-person-plus"></i> Recent Applications</span>
+                <a href="{% url 'students:admission_list' %}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Applicant</th><th>Programme</th><th>Status</th><th>Date</th></tr></thead>
+                    <tbody>
+                    {% for app in recent_applications %}
+                    <tr>
+                        <td>{{ app.first_name }} {{ app.last_name }}</td>
+                        <td><small>{{ app.programme_applied|default:"—" }}</small></td>
+                        <td>
+                            <span class="badge {% if app.status == 'accepted' %}bg-success{% elif app.status == 'rejected' %}bg-danger{% else %}bg-warning{% endif %}">
+                                {{ app.get_status_display }}
+                            </span>
+                        </td>
+                        <td><small>{{ app.created_at|date:"d M" }}</small></td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" class="text-center text-muted py-3">No applications</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-mortarboard"></i> New Students</span>
+                <a href="{% url 'students:student_list' %}" class="btn btn-sm btn-outline-primary">All</a>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Name</th><th>Programme</th><th>Status</th></tr></thead>
+                    <tbody>
+                    {% for s in new_students %}
+                    <tr>
+                        <td>{% if s.pk %}<a href="{% url 'students:student_detail' s.pk %}">{{ s.user.get_full_name }}</a>{% else %}{{ s.user.get_full_name }}{% endif %}</td>
+                        <td><small>{{ s.programme.code|default:"—" }}</small></td>
+                        <td><span class="badge {% if s.status == 'active' %}bg-success{% else %}bg-secondary{% endif %}">{{ s.get_status_display }}</span></td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="3" class="text-center text-muted py-3">No students</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ FACULTY DEAN DASHBOARD -->
+{% elif dashboard_type == 'faculty_dean' %}
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-label">Faculty</div>
+            <div class="stat-value">{{ faculty.name|default:'Unassigned' }}</div>
+            <i class="bi bi-building stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-label">Departments</div>
+            <div class="stat-value">{{ faculty_departments_count }}</div>
+            <i class="bi bi-diagram-3 stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-label">Programmes</div>
+            <div class="stat-value">{{ faculty_programmes_count }}</div>
+            <i class="bi bi-journal-bookmark stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-label">Students</div>
+            <div class="stat-value">{{ faculty_students_count }}</div>
+            <i class="bi bi-people stat-icon"></i>
+        </div>
+    </div>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-lightning-charge"></i> Quick Actions</div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    {% if faculty %}
+                    <a href="{% url 'academics:faculty_detail' faculty.pk %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-arrow-right-circle me-1"></i>View Faculty</a>
+                    <a href="{% url 'academics:department_list' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-building me-1"></i>Manage Departments</a>
+                    <a href="{% url 'academics:programme_list' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-journal-bookmark me-1"></i>Manage Programmes</a>
+                    <a href="{% url 'students:student_list' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-people me-1"></i>View Students</a>
+                    {% else %}
+                    <a href="{% url 'accounts:profile' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-person-circle me-1"></i>Complete Profile</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="card mt-3">
+            <div class="card-header"><i class="bi bi-journal-bookmark"></i> Programmes ({{ faculty_programmes_count }})</div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    {% for programme in faculty_programmes_list %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center py-2">
+                        <small><a href="{% url 'academics:programme_detail' programme.pk %}">{{ programme.name }}</a></small>
+                        <span class="badge bg-primary rounded-pill">{{ programme.code }}</span>
+                    </li>
+                    {% empty %}
+                    <li class="list-group-item py-3 text-center text-muted">No programmes</li>
+                    {% endfor %}
+                </ul>
+                {% if faculty_programmes_count > 10 %}
+                <div class="p-2 text-center"><a href="{% url 'academics:programme_list' %}" class="btn btn-sm btn-link">View all {{ faculty_programmes_count }}</a></div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-people"></i> Students ({{ faculty_students_count }})</div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    {% for student in faculty_students_list %}
+                    <li class="list-group-item py-2">
+                        <div class="small"><strong><a href="{% url 'students:student_detail' student.pk %}">{{ student.user.get_full_name }}</a></strong></div>
+                        <div class="text-muted" style="font-size:0.75rem;">{{ student.programme.name|truncatewords:3 }}</div>
+                    </li>
+                    {% empty %}
+                    <li class="list-group-item py-3 text-center text-muted">No students</li>
+                    {% endfor %}
+                </ul>
+                {% if faculty_students_count > 10 %}
+                <div class="p-2 text-center"><a href="{% url 'students:student_list' %}" class="btn btn-sm btn-link">View all {{ faculty_students_count }}</a></div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-book"></i> Courses ({{ faculty_courses_count }})</div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    {% for course in faculty_courses_list %}
+                    <li class="list-group-item py-2">
+                        <div class="small"><strong><a href="{% url 'academics:course_detail' course.pk %}">{{ course.code }}</a></strong></div>
+                        <div class="text-muted" style="font-size:0.75rem;">{{ course.title|truncatewords:2 }}</div>
+                    </li>
+                    {% empty %}
+                    <li class="list-group-item py-3 text-center text-muted">No courses</li>
+                    {% endfor %}
+                </ul>
+                {% if faculty_courses_count > 10 %}
+                <div class="p-2 text-center"><a href="{% url 'academics:course_list' %}" class="btn btn-sm btn-link">View all {{ faculty_courses_count }}</a></div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card h-100">
+            <div class="card-body text-center py-5">
+                {% if faculty %}
+                <div class="display-6 text-primary">{{ faculty.name }}</div>
+                <p class="text-muted mt-3" style="font-size:0.9rem;">You are assigned as the dean. Manage departments, programmes, and review student progress.</p>
+                <a href="{% url 'academics:faculty_detail' faculty.pk %}" class="btn btn-sm btn-primary mt-3">Go to Faculty Details</a>
+                {% else %}
+                <div class="display-6 text-warning">Unassigned</div>
+                <p class="text-muted mt-3" style="font-size:0.9rem;">No faculty assignment yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ DEPARTMENT HEAD DASHBOARD -->
+{% elif dashboard_type == 'department_head' %}
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-label">Department</div>
+            <div class="stat-value">{{ department.name|default:'Unassigned' }}</div>
+            <i class="bi bi-building stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-label">Programmes</div>
+            <div class="stat-value">{{ department_programmes_count }}</div>
+            <i class="bi bi-journal-bookmark stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-label">Students</div>
+            <div class="stat-value">{{ department_students_count }}</div>
+            <i class="bi bi-people stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-label">Courses</div>
+            <div class="stat-value">{{ department_courses_count }}</div>
+            <i class="bi bi-book stat-icon"></i>
+        </div>
+    </div>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-lightning-charge"></i> Quick Actions</div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    {% if department %}
+                    <a href="{% url 'academics:department_detail' department.pk %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-arrow-right-circle me-1"></i>View Department</a>
+                    <a href="{% url 'academics:programme_list' %}?department={{ department.pk }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-journal-bookmark me-1"></i>Programmes</a>
+                    <a href="{% url 'academics:course_list' %}?department={{ department.pk }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-book me-1"></i>Courses</a>
+                    <a href="{% url 'students:student_list' %}?department={{ department.pk }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-people me-1"></i>Students</a>
+                    <a href="{% url 'academics:grade_management' %}?department={{ department.pk }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-card-checklist me-1"></i>Grades</a>
+                    <a href="{% url 'academics:attendance_list' %}?department={{ department.pk }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-clipboard-check me-1"></i>Attendance</a>
+                    <a href="{% url 'academics:my_timetable' %}?department={{ department.pk }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-calendar-week me-1"></i>Timetable</a>
+                    <a href="{% url 'staff:staff_list' %}?department={{ department.pk }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-person-badge me-1"></i>Staff</a>
+                    <a href="{% url 'reports:dashboard' %}?department={{ department.pk }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-graph-up me-1"></i>Reports</a>
+                    {% else %}
+                    <a href="{% url 'accounts:profile' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-person-circle me-1"></i>Complete Profile</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="card mt-3">
+            <div class="card-header"><i class="bi bi-journal-bookmark"></i> Programmes ({{ department_programmes_count }})</div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    {% for programme in department_programmes_list %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center py-2">
+                        <small><a href="{% url 'academics:programme_detail' programme.pk %}">{{ programme.name }}</a></small>
+                        <span class="badge bg-primary rounded-pill">{{ programme.code }}</span>
+                    </li>
+                    {% empty %}
+                    <li class="list-group-item py-3 text-center text-muted">No programmes</li>
+                    {% endfor %}
+                </ul>
+                {% if department_programmes_count > 10 %}
+                <div class="p-2 text-center"><a href="{% url 'academics:programme_list' %}" class="btn btn-sm btn-link">View all {{ department_programmes_count }}</a></div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-people"></i> Students ({{ department_students_count }})</div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    {% for student in department_students_list %}
+                    <li class="list-group-item py-2">
+                        <div class="small"><strong><a href="{% url 'students:student_detail' student.pk %}">{{ student.user.get_full_name }}</a></strong></div>
+                        <div class="text-muted" style="font-size:0.75rem;">{{ student.programme.name|truncatewords:3 }}</div>
+                    </li>
+                    {% empty %}
+                    <li class="list-group-item py-3 text-center text-muted">No students</li>
+                    {% endfor %}
+                </ul>
+                {% if department_students_count > 10 %}
+                <div class="p-2 text-center"><a href="{% url 'students:student_list' %}" class="btn btn-sm btn-link">View all {{ department_students_count }}</a></div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-book"></i> Courses ({{ department_courses_count }})</div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    {% for course in department_courses_list %}
+                    <li class="list-group-item py-2">
+                        <div class="small"><strong><a href="{% url 'academics:course_detail' course.pk %}">{{ course.code }}</a></strong></div>
+                        <div class="text-muted" style="font-size:0.75rem;">{{ course.title|truncatewords:2 }}</div>
+                    </li>
+                    {% empty %}
+                    <li class="list-group-item py-3 text-center text-muted">No courses</li>
+                    {% endfor %}
+                </ul>
+                {% if department_courses_count > 10 %}
+                <div class="p-2 text-center"><a href="{% url 'academics:course_list' %}" class="btn btn-sm btn-link">View all {{ department_courses_count }}</a></div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card h-100">
+            <div class="card-body text-center py-5">
+                {% if department %}
+                <div class="display-6 text-primary">{{ department.name }}</div>
+                <p class="text-muted mt-3" style="font-size:0.9rem;">You are assigned as head of department. Manage programmes and courses, review student performance.</p>
+                <a href="{% url 'academics:department_detail' department.pk %}" class="btn btn-sm btn-primary mt-3">Go to Department Details</a>
+                {% else %}
+                <div class="display-6 text-warning">Unassigned</div>
+                <p class="text-muted mt-3" style="font-size:0.9rem;">No department assignment yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ PROGRAMME COORDINATOR DASHBOARD -->
+{% elif dashboard_type == 'programme_coordinator' %}
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-label">Programmes</div>
+            <div class="stat-value">{{ programme_count }}</div>
+            <i class="bi bi-journal-bookmark stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-label">Students</div>
+            <div class="stat-value">{{ programme_students_count }}</div>
+            <i class="bi bi-people stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-label">Courses</div>
+            <div class="stat-value">{{ programme_courses_count }}</div>
+            <i class="bi bi-book stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-label">Primary Programme</div>
+            <div class="stat-value">{{ primary_programme.name|default:'None' }}</div>
+            <i class="bi bi-tags stat-icon"></i>
+        </div>
+    </div>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-lightning-charge"></i> Quick Actions</div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    {% if primary_programme %}
+                    <a href="{% url 'academics:programme_detail' primary_programme.pk %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-arrow-right-circle me-1"></i>View Primary Programme</a>
+                    {% endif %}
+                    <a href="{% url 'academics:programme_list' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-journal-bookmark me-1"></i>Manage Programmes</a>
+                    {% if primary_programme %}<a href="{% url 'academics:programme_courses' primary_programme.pk %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-book me-1"></i>Manage Courses</a>{% endif %}
+                    <a href="{% url 'students:student_list' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-people me-1"></i>View Students</a>
+                </div>
+            </div>
+        </div>
+        <div class="card mt-3">
+            <div class="card-header"><i class="bi bi-journal-bookmark"></i> Programmes ({{ programme_count }})</div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    {% for programme in coordinator_programmes_list %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center py-2">
+                        <small><a href="{% url 'academics:programme_detail' programme.pk %}">{{ programme.name }}</a></small>
+                        <span class="badge bg-primary rounded-pill">{{ programme.code }}</span>
+                    </li>
+                    {% empty %}
+                    <li class="list-group-item py-3 text-center text-muted">No programmes</li>
+                    {% endfor %}
+                </ul>
+                {% if programme_count > 10 %}
+                <div class="p-2 text-center"><a href="{% url 'academics:programme_list' %}" class="btn btn-sm btn-link">View all {{ programme_count }}</a></div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-people"></i> Students ({{ programme_students_count }})</div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    {% for student in programme_students_list %}
+                    <li class="list-group-item py-2">
+                        <div class="small"><strong><a href="{% url 'students:student_detail' student.pk %}">{{ student.user.get_full_name }}</a></strong></div>
+                        <div class="text-muted" style="font-size:0.75rem;">{{ student.programme.name|truncatewords:3 }}</div>
+                    </li>
+                    {% empty %}
+                    <li class="list-group-item py-3 text-center text-muted">No students</li>
+                    {% endfor %}
+                </ul>
+                {% if programme_students_count > 10 %}
+                <div class="p-2 text-center"><a href="{% url 'students:student_list' %}" class="btn btn-sm btn-link">View all {{ programme_students_count }}</a></div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-book"></i> Courses ({{ programme_courses_count }})</div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    {% for course in programme_courses_list %}
+                    <li class="list-group-item py-2">
+                        <div class="small"><strong><a href="{% url 'academics:course_detail' course.pk %}">{{ course.code }}</a></strong></div>
+                        <div class="text-muted" style="font-size:0.75rem;">{{ course.title|truncatewords:2 }}</div>
+                    </li>
+                    {% empty %}
+                    <li class="list-group-item py-3 text-center text-muted">No courses</li>
+                    {% endfor %}
+                </ul>
+                {% if programme_courses_count > 10 %}
+                <div class="p-2 text-center"><a href="{% url 'academics:course_list' %}" class="btn btn-sm btn-link">View all {{ programme_courses_count }}</a></div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card h-100">
+            <div class="card-body text-center py-5">
+                {% if programme_count > 0 %}
+                <div class="display-6 text-primary">{{ programme_count }} Programme{{ programme_count|pluralize }}</div>
+                <p class="text-muted mt-3" style="font-size:0.9rem;">You coordinate these programmes. Manage allocations and review course performance.</p>
+                {% if primary_programme %}<a href="{% url 'academics:programme_detail' primary_programme.pk %}" class="btn btn-sm btn-primary mt-3">Go to Primary Programme</a>{% endif %}
+                {% else %}
+                <div class="display-6 text-warning">Unassigned</div>
+                <p class="text-muted mt-3" style="font-size:0.9rem;">No programmes assigned yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ LECTURER DASHBOARD -->
+{% elif dashboard_type == 'lecturer' %}
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-label">My Courses</div>
+            <div class="stat-value">{{ course_count|default:"0" }}</div>
+            <i class="bi bi-book stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-label">My Students</div>
+            <div class="stat-value">{{ total_students|default:"0" }}</div>
+            <i class="bi bi-people stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-label">Department</div>
+            <div class="stat-value" style="font-size:0.85rem;">{{ staff.department.name|default:"—" }}</div>
+            <i class="bi bi-building stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-label">Attendance Records</div>
+            <div class="stat-value">{{ pending_attendance|default:"0" }}</div>
+            <i class="bi bi-clipboard stat-icon"></i>
+        </div>
+    </div>
+</div>
+<div class="row g-3">
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-lightning-charge"></i> Quick Actions</div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{% url 'staff:my_courses' %}" class="btn btn-outline-primary"><i class="bi bi-book me-1"></i> My Courses</a>
+                    <a href="{% url 'academics:grade_management' %}" class="btn btn-outline-primary"><i class="bi bi-card-checklist me-1"></i> Enter Grades</a>
+                    <a href="{% url 'academics:attendance_list' %}" class="btn btn-outline-primary"><i class="bi bi-clipboard-check me-1"></i> Take Attendance</a>
+                    <a href="{% url 'communications:announcements' %}" class="btn btn-outline-primary"><i class="bi bi-megaphone me-1"></i> Announcements</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-9">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-book"></i> Allocated Courses</span>
+                <a href="{% url 'staff:my_courses' %}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Course Code</th><th>Course Title</th><th>Semester</th><th>Action</th></tr></thead>
+                    <tbody>
+                    {% for alloc in allocations %}
+                    <tr>
+                        <td><strong>{{ alloc.course.code }}</strong></td>
+                        <td>{{ alloc.course.title }}</td>
+                        <td>{{ alloc.semester|default:"—" }}</td>
+                        <td>
+                            <a href="{% url 'academics:enter_results' alloc.pk %}" class="btn btn-outline-primary btn-sm">Grades</a>
+                            <a href="{% url 'academics:take_attendance' alloc.pk %}" class="btn btn-outline-secondary btn-sm">Attend</a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" class="text-center text-muted py-4">No courses allocated yet</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ STUDENT DASHBOARD -->
+{% elif dashboard_type == 'student' %}
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-label">Student ID</div>
+            <div class="stat-value" style="font-size:1.1rem;">{{ student.student_id|default:"N/A" }}</div>
+            <i class="bi bi-person-badge stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-label">Enrolled Courses</div>
+            <div class="stat-value">{{ enrollment_count|default:"0" }}</div>
+            <i class="bi bi-book stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-label">CGPA</div>
+            <div class="stat-value">{{ cgpa|default:"0.00" }}</div>
+            <i class="bi bi-trophy stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-label">Outstanding Balance</div>
+            <div class="stat-value {% if total_owed > 0 %}text-danger{% else %}text-success{% endif %}" style="font-size:1rem;">UGX {{ total_owed|floatformat:0 }}</div>
+            <i class="bi bi-cash stat-icon"></i>
+        </div>
+    </div>
+</div>
+<div class="row g-3">
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-person-circle"></i> My Profile</div>
+            <div class="card-body text-center">
+                <div class="avatar-sm bg-primary text-white mx-auto mb-2" style="width:50px;height:50px;font-size:1.3rem;">
+                    {{ user.first_name|slice:":1" }}{{ user.last_name|slice:":1" }}
+                </div>
+                <div class="fw-bold">{{ user.get_full_name }}</div>
+                <small class="text-muted">{{ student.programme|default:"No Programme" }}</small><br>
+                <small class="text-muted">{{ student.current_year|default:"—" }} · {{ student.current_semester_number|default:"—" }}</small>
+                <div class="mt-2">
+                    <span class="badge {% if student.status == 'active' %}bg-success{% else %}bg-secondary{% endif %}">{{ student.get_status_display }}</span>
+                </div>
+            </div>
+        </div>
+        <div class="card mt-2">
+            <div class="card-header"><i class="bi bi-lightning-charge"></i> Quick Actions</div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{% url 'students:course_registration' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-plus-circle me-1"></i> Register Courses</a>
+                    <a href="{% url 'students:course_registration' %}?action=enroll_semester" class="btn btn-outline-secondary btn-sm"><i class="bi bi-journal-bookmark me-1"></i> Semester Enrollment</a>
+                    <a href="{% url 'students:my_results' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-trophy me-1"></i> My Results</a>
+                    <a href="{% url 'finance:my_fees' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-cash me-1"></i> My Fees</a>
+                    <a href="{% url 'academics:my_timetable' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-calendar-week me-1"></i> Timetable</a>
+                    <a href="{% url 'library:my_books' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-journal-bookmark me-1"></i> Library</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-5">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-book"></i> Current Courses</span>
+                <a href="{% url 'students:my_courses' %}" class="btn btn-sm btn-outline-primary">All Courses</a>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Code</th><th>Course</th><th>Semester</th></tr></thead>
+                    <tbody>
+                    {% for enr in enrollments %}
+                    <tr>
+                        <td><strong>{{ enr.course.code }}</strong></td>
+                        <td>{{ enr.course.title }}</td>
+                        <td><small>{{ enr.semester|default:"—" }}</small></td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="3" class="text-center text-muted py-4">
+                        No courses enrolled. <a href="{% url 'students:course_registration' %}">Register now</a>
+                    </td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-trophy"></i> Recent Results</span>
+                <a href="{% url 'students:my_results' %}" class="btn btn-sm btn-outline-primary">All</a>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Course</th><th>Score</th><th>Grade</th></tr></thead>
+                    <tbody>
+                    {% for r in recent_results %}
+                    <tr>
+                        <td><small>{{ r.course_allocation.course.code }}</small></td>
+                        <td>{{ r.total_score|default:"—" }}</td>
+                        <td><span class="badge bg-{% if r.grade == 'A' %}success{% elif r.grade == 'B' %}primary{% elif r.grade == 'C' %}info{% elif r.grade == 'F' %}danger{% else %}secondary{% endif %}">{{ r.grade|default:"—" }}</span></td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="3" class="text-center text-muted py-4">No results published yet</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ FINANCE DASHBOARD -->
+{% elif dashboard_type == 'finance' %}
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-3">
+        <div class="stat-card" style="background: transparent !important; border: none !important; border-right: 1px solid #dee2e6 !important;">
+            <div class="stat-label">Total Revenue (UGX)</div>
+            <div class="stat-value" style="font-size:1.1rem;">{{ total_revenue|floatformat:0 }}</div>
+            <i class="bi bi-cash-stack stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card" style="background: transparent !important; border: none !important; border-right: 1px solid #dee2e6 !important;">
+            <div class="stat-label">Pending Invoices</div>
+            <div class="stat-value text-warning">{{ pending_invoices }}</div>
+            <i class="bi bi-receipt stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card" style="background: transparent !important; border: none !important; border-right: 1px solid #dee2e6 !important;">
+            <div class="stat-label">Overdue Invoices</div>
+            <div class="stat-value text-danger">{{ overdue_invoices }}</div>
+            <i class="bi bi-exclamation-circle stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card" style="background: transparent !important; border: none !important;">
+            <div class="stat-label">Total Outstanding</div>
+            <div class="stat-value text-danger">{{ total_outstanding|floatformat:0 }}</div>
+            <i class="bi bi-wallet stat-icon"></i>
+        </div>
+    </div>
+</div>
+<div class="row g-3">
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-lightning-charge"></i> Quick Actions</div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{% url 'finance:create_invoice' %}" class="btn btn-outline-primary"><i class="bi bi-plus-circle me-1"></i> Create Invoice</a>
+                    <a href="{% url 'finance:invoice_list' %}" class="btn btn-outline-primary"><i class="bi bi-receipt me-1"></i> All Invoices</a>
+                    <a href="{% url 'finance:payment_list' %}" class="btn btn-outline-primary"><i class="bi bi-credit-card me-1"></i> All Payments</a>
+                    <a href="{% url 'finance:fee_structure' %}" class="btn btn-outline-primary"><i class="bi bi-list-check me-1"></i> Fee Structures</a>
+                    <a href="{% url 'finance:scholarship_list' %}" class="btn btn-outline-primary"><i class="bi bi-award me-1"></i> Scholarships</a>
+                    <a href="{% url 'reports:financial' %}" class="btn btn-outline-primary"><i class="bi bi-graph-up me-1"></i> Financial Reports</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-9">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-credit-card"></i> Recent Payments</span>
+                <a href="{% url 'finance:payment_list' %}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Student</th><th>Amount (UGX)</th><th>Method</th><th>Date</th><th>Receipt</th></tr></thead>
+                    <tbody>
+                    {% for p in recent_payments %}
+                    <tr>
+                        <td>{{ p.student.user.get_full_name }}</td>
+                        <td>{{ p.amount|floatformat:0 }}</td>
+                        <td><small style="color: blue;">{{ p.get_payment_method_display }}</small></td>
+                        <td><small>{{ p.payment_date|date:"d M Y" }}</small></td>
+                        <td><small>{{ p.receipt_number }}</small></td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="text-center text-muted py-4">No payments yet</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mt-3">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-graph-up"></i> Financial Overview (Last 12 months)</span>
+                <small class="text-muted">Payments vs Invoices</small>
+            </div>
+            <div class="card-body">
+                <canvas id="financeChart" height="120"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ LIBRARIAN DASHBOARD -->
+{% elif dashboard_type == 'librarian' %}
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-label">Total Books</div>
+            <div class="stat-value">{{ total_books }}</div>
+            <i class="bi bi-journal-bookmark stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-label">Available</div>
+            <div class="stat-value text-success">{{ available_books }}</div>
+            <i class="bi bi-check-circle stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-label">Active Borrowings</div>
+            <div class="stat-value text-primary">{{ active_borrowings }}</div>
+            <i class="bi bi-arrow-left-right stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-label">Overdue / Fines</div>
+            <div class="stat-value text-danger">{{ overdue_borrowings }}</div>
+            <i class="bi bi-exclamation-triangle stat-icon"></i>
+        </div>
+    </div>
+</div>
+<div class="row g-3">
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-lightning-charge"></i> Quick Actions</div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{% url 'library:issue_book' %}" class="btn btn-outline-primary"><i class="bi bi-box-arrow-right me-1"></i> Issue Book</a>
+                    <a href="{% url 'library:catalog' %}" class="btn btn-outline-primary"><i class="bi bi-journal-bookmark me-1"></i> Book Catalog</a>
+                    <a href="{% url 'library:borrowing_list' %}" class="btn btn-outline-primary"><i class="bi bi-arrow-left-right me-1"></i> All Borrowings</a>
+                    <a href="{% url 'library:fine_list' %}" class="btn btn-outline-primary"><i class="bi bi-exclamation-triangle me-1"></i> Manage Fines</a>
+                </div>
+            </div>
+        </div>
+        <div class="card mt-2">
+            <div class="card-header"><i class="bi bi-cash"></i> Pending Fines</div>
+            <div class="card-body text-center">
+                <div class="stat-value text-danger" style="font-size:1.4rem;">UGX {{ pending_fines|floatformat:0 }}</div>
+                <a href="{% url 'library:fine_list' %}" class="btn btn-sm btn-outline-danger mt-2">Manage Fines</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-9">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-arrow-left-right"></i> Active Borrowings</span>
+                <a href="{% url 'library:borrowing_list' %}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Book</th><th>Borrower</th><th>Borrowed</th><th>Due Date</th><th>Status</th></tr></thead>
+                    <tbody>
+                    {% for b in recent_borrowings %}
+                    <tr>
+                        <td>{{ b.book.title|truncatechars:30 }}</td>
+                        <td>{{ b.borrower.get_full_name }}</td>
+                        <td><small>{{ b.borrow_date|date:"d M Y" }}</small></td>
+                        <td><small>{{ b.due_date|date:"d M Y" }}</small></td>
+                        <td>
+                            <span class="badge {% if b.is_overdue %}bg-danger{% else %}bg-success{% endif %}">
+                                {% if b.is_overdue %}Overdue{% else %}Active{% endif %}
+                            </span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="text-center text-muted py-4">No active borrowings</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════ HOSTEL MANAGER DASHBOARD -->
+{% elif dashboard_type == 'hostel_manager' %}
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-2">
+        <div class="stat-card">
+            <div class="stat-label">Hostels</div>
+            <div class="stat-value">{{ total_hostels }}</div>
+            <i class="bi bi-building stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="stat-card">
+            <div class="stat-label">Total Rooms</div>
+            <div class="stat-value">{{ total_rooms }}</div>
+            <i class="bi bi-house-door stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="stat-card">
+            <div class="stat-label">Occupied</div>
+            <div class="stat-value text-primary">{{ occupied_rooms }}</div>
+            <i class="bi bi-person-check stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="stat-card">
+            <div class="stat-label">Available</div>
+            <div class="stat-value text-success">{{ available_rooms }}</div>
+            <i class="bi bi-door-open stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="stat-card">
+            <div class="stat-label">Pending Maintenance</div>
+            <div class="stat-value text-warning">{{ pending_maintenance }}</div>
+            <i class="bi bi-tools stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="stat-card">
+            <div class="stat-label">Occupancy Rate</div>
+            <div class="stat-value" style="font-size:1.1rem;">
+                {% if total_rooms %}{{ occupied_rooms|floatformat:0 }}/{{ total_rooms }}{% else %}0%{% endif %}
+            </div>
+            <i class="bi bi-bar-chart stat-icon"></i>
+        </div>
+    </div>
+</div>
+<div class="row g-3">
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-lightning-charge"></i> Quick Actions</div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{% url 'hostel:allocate_room' %}" class="btn btn-outline-primary"><i class="bi bi-person-plus me-1"></i> Allocate Room</a>
+                    <a href="{% url 'hostel:room_list' %}" class="btn btn-outline-primary"><i class="bi bi-house-door me-1"></i> Room List</a>
+                    <a href="{% url 'hostel:dashboard' %}" class="btn btn-outline-primary"><i class="bi bi-person-check me-1"></i> All Allocations</a>
+                    <a href="{% url 'hostel:maintenance_list' %}" class="btn btn-outline-primary"><i class="bi bi-tools me-1"></i> Maintenance</a>
+                    <a href="{% url 'communications:announcements' %}" class="btn btn-outline-primary"><i class="bi bi-megaphone me-1"></i> Announcements</a>
+                </div>
+            </div>
+        </div>
+        {% if hostels %}
+        <div class="card mt-2">
+            <div class="card-header"><i class="bi bi-building"></i> Hostel Overview</div>
+            <div class="card-body p-0">
+                {% for h in hostels %}
+                <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+                    <div>
+                        <div class="fw-medium small">{{ h.name }}</div>
+                        <small class="text-muted">{{ h.get_hostel_type_display }}</small>
+                    </div>
+                    <div class="text-end">
+                        <div class="small text-primary">{{ h.occupancy_rate }}%</div>
+                        <small class="text-muted">{{ h.occupied_beds }}/{{ h.total_capacity }}</small>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    <div class="col-md-9">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-person-check"></i> Recent Room Allocations</span>
+                <a href="{% url 'hostel:dashboard' %}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Student</th><th>Room</th><th>Hostel</th><th>Session</th><th>Date</th><th>Status</th></tr></thead>
+                    <tbody>
+                    {% for alloc in recent_allocations %}
+                    <tr>
+                        <td>{{ alloc.student.user.get_full_name }}</td>
+                        <td>{{ alloc.room.room_number }}</td>
+                        <td>{{ alloc.room.hostel.name }}</td>
+                        <td><small>{{ alloc.session.name|default:"—" }}</small></td>
+                        <td><small>{{ alloc.allocation_date|date:"d M Y" }}</small></td>
+                        <td><span class="badge {% if alloc.is_active %}bg-success{% else %}bg-secondary{% endif %}">{% if alloc.is_active %}Active{% else %}Inactive{% endif %}</span></td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="text-center text-muted py-4">No allocations yet</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ════════════════════════════════════════════ DEFAULT / SETUP -->
+{% else %}
+<div class="card">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-mortarboard-fill" style="font-size: 5rem; color: var(--primary-color);"></i>
+        <h2 class="mt-4">University Management System</h2>
+        <p class="text-muted">Your dashboard is being configured. Contact your administrator if this persists.</p>
+        <div class="mt-4">
+            <a href="{% url 'accounts:profile' %}" class="btn btn-primary me-2">
+                <i class="bi bi-person"></i> View Profile
+            </a>
+            <a href="/admin/" class="btn btn-outline-secondary" target="_blank">
+                <i class="bi bi-gear"></i> Admin Panel
+            </a>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    fetch('/api/finance/stats/')
+        .then(r => { if (!r.ok) throw r; return r.json(); })
+        .then(data => {
+            const ctx = document.getElementById('financeChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.labels,
+                    datasets: [
+                        { label: 'Payments (UGX)', data: data.payments, borderColor: '#198754', backgroundColor: 'rgba(25,135,84,0.1)', tension: 0.2 },
+                        { label: 'Invoices (UGX)', data: data.invoices, borderColor: '#0d6efd', backgroundColor: 'rgba(13,110,253,0.08)', tension: 0.2 }
+                    ]
+                },
+                options: { responsive: true, plugins: { legend: { position: 'bottom' } }, scales: { y: { ticks: { callback: function(v){ return v.toLocaleString(); } } } }
+            });
+        })
+        .catch(err => console.error('Failed to load finance stats', err));
+});
+</script>
+{% if dashboard_type == 'admin' %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    if (!window.Chart) return;
+
+    function readChartData(id, fallback) {
+        const element = document.getElementById(id);
+        if (!element) return fallback;
+        try { return JSON.parse(element.textContent); } catch (error) { return fallback; }
+    }
+
+    const tickColor = '#75869a';
+    const gridColor = 'rgba(30, 58, 95, .08)';
+    const legendOptions = {
+        position: 'bottom',
+        labels: { boxWidth: 8, boxHeight: 8, padding: 10, color: '#5f7084', font: { size: 10 } }
+    };
+
+    const trendCanvas = document.getElementById('adminStudentTrendChart');
+    if (trendCanvas) {
+        new Chart(trendCanvas.getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: readChartData('admin-trend-labels-data', []),
+                datasets: [
+                    {
+                        label: 'Enrolled Students',
+                        data: readChartData('admin-registered-data', []),
+                        borderColor: '#1e3a5f',
+                        backgroundColor: 'rgba(30, 58, 95, .08)',
+                        borderWidth: 1.25,
+                        fill: true,
+                        tension: .35,
+                        pointRadius: 2.5,
+                        pointBackgroundColor: '#1e3a5f'
+                    },
+                    {
+                        label: 'Applications',
+                        data: readChartData('admin-application-data', []),
+                        borderColor: '#4f8388',
+                        backgroundColor: 'rgba(79, 131, 136, .08)',
+                        borderWidth: 1.25,
+                        fill: false,
+                        tension: .35,
+                        pointRadius: 2.5,
+                        pointBackgroundColor: '#4f8388'
+                    },
+                    {
+                        label: 'Course Enrollments',
+                        data: readChartData('admin-enrollment-data', []),
+                        borderColor: '#8ba0b5',
+                        backgroundColor: 'rgba(139, 160, 181, .08)',
+                        borderWidth: 1.25,
+                        fill: false,
+                        tension: .35,
+                        pointRadius: 2.5,
+                        pointBackgroundColor: '#8ba0b5'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: legendOptions },
+                scales: {
+                    x: { grid: { display: false }, ticks: { color: tickColor, font: { size: 9 } } },
+                    y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: tickColor, precision: 0, font: { size: 9 } } }
+                }
+            }
+        });
+    }
+
+    const genderCanvas = document.getElementById('adminGenderChart');
+    if (genderCanvas) {
+        let genderLabels = readChartData('admin-gender-labels-data', []);
+        let genderData = readChartData('admin-gender-data', []);
+        let genderColors = ['#1e3a5f', '#4f8388'];
+        if (!genderData.length || genderData.every(value => !value)) {
+            genderLabels = ['No records'];
+            genderData = [1];
+            genderColors = ['#e7edf3'];
+        }
+        new Chart(genderCanvas.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+                labels: genderLabels,
+                datasets: [{ data: genderData, backgroundColor: genderColors, borderWidth: 2, borderColor: '#ffffff' }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '68%',
+                plugins: { legend: legendOptions }
+            }
+        });
+    }
+
+    const facultyCanvas = document.getElementById('adminFacultyChart');
+    if (facultyCanvas) {
+        let facultyLabels = readChartData('admin-faculty-labels-data', []);
+        let facultyData = readChartData('admin-faculty-data', []);
+        if (!facultyData.length) {
+            facultyLabels = ['No records'];
+            facultyData = [0];
+        }
+        new Chart(facultyCanvas.getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: facultyLabels,
+                datasets: [{
+                    label: 'Active Students',
+                    data: facultyData,
+                    backgroundColor: ['#1e3a5f', '#42647f', '#66879f', '#8aa5b7', '#afc1cf'],
+                    borderRadius: 5,
+                    maxBarThickness: 30
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { display: false }, ticks: { color: tickColor, font: { size: 9 } } },
+                    y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: tickColor, precision: 0, font: { size: 9 } } }
+                }
+            }
+        });
+    }
+
+    const studyYearCanvas = document.getElementById('adminStudyYearChart');
+    if (studyYearCanvas) {
+        let studyYearLabels = readChartData('admin-study-year-labels-data', []);
+        let studyYearData = readChartData('admin-study-year-data', []);
+        if (!studyYearData.length) {
+            studyYearLabels = ['No records'];
+            studyYearData = [0];
+        }
+        new Chart(studyYearCanvas.getContext('2d'), {
+            type: 'pie',
+            data: {
+                labels: studyYearLabels,
+                datasets: [{
+                    label: 'Active Students',
+                    data: studyYearData,
+                    backgroundColor: ['#1e3a5f', '#42647f', '#66879f', '#8aa5b7', '#afc1cf', '#6f8b7d'],
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: legendOptions }
+            }
+        });
+    }
+
+});
+</script>
+{% endif %}
+{% if registrar_month_labels_json %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    try {
+        const labels = {{ registrar_month_labels_json|safe }};
+        const admissions = {{ registrar_admissions_json|safe }};
+        const progLabels = {{ registrar_programmes_labels_json|safe }};
+        const progData = {{ registrar_programmes_data_json|safe }};
+
+        const ctxA = document.getElementById('registrarAdmissionsChart');
+        if (ctxA) {
+            new Chart(ctxA.getContext('2d'), {
+                type: 'line',
+                data: { labels: labels, datasets: [{ label: 'Admissions', data: admissions, borderColor: '#0d6efd', backgroundColor: 'rgba(13,110,253,0.08)', tension: 0.25, fill: true }] },
+                options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+            });
+        }
+
+        const ctxP = document.getElementById('registrarProgrammesChart');
+        if (ctxP) {
+            new Chart(ctxP.getContext('2d'), {
+                type: 'pie',
+                data: { labels: progLabels, datasets: [{ data: progData, backgroundColor: ['#0d6efd','#198754','#ffc107','#dc3545','#6c757d','#6610f2','#20c997','#fd7e14'] }] },
+                options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+            });
+        }
+    } catch (e) { console.error('Registrar charts error', e); }
+});
+</script>
+{% endif %}
+{% endblock %}
+{% endblock %}

@@ -1,0 +1,347 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Study Levels{% endblock %}
+
+{% block content %}
+<div class="module-directory-page">
+    <div class="module-heading">
+        <div>
+            <div class="module-breadcrumb"><a href="{% url 'dashboard' %}">Home</a> <i class="bi bi-chevron-right"></i> Academics <i class="bi bi-chevron-right"></i> Study Levels</div>
+            <h1 class="page-title"><i class="bi bi-layers me-1"></i>Study Levels</h1>
+            <p class="text-muted mb-0">Manage academic study levels, progression order, and programme associations.</p>
+        </div>
+        {% if request.user.role in 'admin,registrar' or request.user.is_superuser %}
+        <div class="module-heading-actions">
+            <button type="button" class="btn btn-primary btn-sm" onclick="openAddModal()"><i class="bi bi-plus-circle me-1"></i>Add Study Level</button>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="module-layout">
+        <main>
+            <section class="module-stat-grid" aria-label="Study level totals">
+                <div class="module-stat stat-blue"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-layers"></i></span>Total Levels</div><div class="module-stat-value">{{ summary.total|default:0 }}</div><div class="module-stat-note">Configured study levels</div></div>
+                <div class="module-stat stat-green"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-check-circle"></i></span>Active</div><div class="module-stat-value">{{ summary.active|default:0 }}</div><div class="module-stat-note">Currently usable</div></div>
+                <div class="module-stat stat-red"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-pause-circle"></i></span>Inactive</div><div class="module-stat-value">{{ summary.inactive|default:0 }}</div><div class="module-stat-note">Not currently usable</div></div>
+                <div class="module-stat stat-purple"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-journal-bookmark"></i></span>Programmes</div><div class="module-stat-value">{{ summary.programmes|default:0 }}</div><div class="module-stat-note">Linked to a study level</div></div>
+            </section>
+
+            <section class="module-panel module-filter-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-funnel me-1"></i>Find Study Levels</h2><span class="text-muted small">Filter level records</span></div>
+                <div class="module-panel-body">
+                    <form method="get" class="module-filter-grid">
+                        <div>
+                            <label class="form-label" for="level-search">Code, name, or description</label>
+                            <input id="level-search" type="search" name="search" class="form-control form-control-sm" placeholder="Search study levels" value="{{ search }}">
+                        </div>
+                        <div>
+                            <label class="form-label" for="level-status">Status</label>
+                            <select id="level-status" name="status" class="form-select form-select-sm">
+                                <option value="">All statuses</option>
+                                <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+                                <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+                            </select>
+                        </div>
+                        <div class="module-filter-actions">
+                            <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>Search</button>
+                            <a href="{% url 'academics:study_level_list' %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</a>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-list-ul me-1"></i>Study Levels List</h2><div class="d-flex align-items-center gap-2"><span class="text-muted small">{{ page_obj.paginator.count }} records</span>{% include "includes/per_page_selector.html" %}</div></div>
+                <div class="module-table-wrap">
+                    <table class="table table-hover module-table">
+                        <thead><tr><th>Code</th><th>Name</th><th>Level No.</th><th>Description</th><th>Status</th><th>Programmes</th><th class="text-end">Actions</th></tr></thead>
+                        <tbody>
+                            {% for level in study_levels %}
+                            <tr>
+                                <td><span class="badge bg-primary">{{ level.code }}</span></td>
+                                <td class="fw-semibold">{{ level.name }}</td>
+                                <td><span class="badge bg-info">{{ level.level_number }}</span></td>
+                                <td>{% if level.description %}<small class="text-muted">{{ level.description|truncatewords:10 }}</small>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+                                <td><span class="badge {% if level.is_active %}bg-success{% else %}bg-secondary{% endif %}">{% if level.is_active %}Active{% else %}Inactive{% endif %}</span></td>
+                                <td><span class="badge bg-success">{{ level.programmes.count }}</span>{% if level.programmes.exists %}<small class="text-muted ms-1">programmes</small>{% endif %}</td>
+                                <td class="text-end">
+                                    {% if request.user.role in 'admin,registrar' or request.user.is_superuser %}
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <button type="button" class="btn btn-outline-primary" onclick="editLevel({{ level.pk }})"><i class="bi bi-pencil"></i></button>
+                                        <button type="button" class="btn btn-outline-danger" onclick="deleteLevel({{ level.pk }})"><i class="bi bi-trash"></i></button>
+                                    </div>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="7" class="module-empty"><i class="bi bi-layers"></i>No study levels match these filters.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% include "includes/list_pagination_footer.html" %}
+            </section>
+        </main>
+
+        <aside class="module-aside">
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-lightning-charge me-1"></i>Quick Actions</h2></div>
+                <div class="module-panel-body">
+                    <div class="quick-actions-grid">
+                        <button type="button" class="quick-action" style="background:#fff;border:1px solid #edf1f5;cursor:pointer;" onclick="exportTableToCSV('export.csv')"><i class="bi bi-download"></i>Export List</button>
+                        
+                        {% if request.user.role in 'admin,registrar' or request.user.is_superuser %}
+                        <button class="quick-action add-action" type="button" onclick="openAddModal()"><i class="bi bi-plus-circle"></i>Add Level</button>
+                        {% endif %}
+                        <a class="quick-action" href="{% url 'academics:programme_list' %}"><i class="bi bi-journal-bookmark"></i>Programmes</a>
+                        <button type="button" onclick="window.print()" class="quick-action" type="button" onclick="window.print()"><i class="bi bi-printer"></i>Print List</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-bar-chart-line me-1"></i>Level Summary</h2><span class="text-muted small">Current</span></div>
+                <div class="module-panel-body summary-list">
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-layers"></i>Total levels</span><span class="summary-value">{{ summary.total|default:0 }}</span></div>
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-check-circle"></i>Active</span><span class="summary-value">{{ summary.active|default:0 }}</span></div>
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-pause-circle"></i>Inactive</span><span class="summary-value">{{ summary.inactive|default:0 }}</span></div>
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-journal-bookmark"></i>Programmes</span><span class="summary-value">{{ summary.programmes|default:0 }}</span></div>
+                </div>
+            </section>
+
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-clock-history me-1"></i>Recent Study Levels</h2></div>
+                <div class="module-panel-body recent-list">
+                    {% for level in recent_levels %}
+                    <div class="recent-item">
+                        <span class="recent-item-icon"><i class="bi bi-layers"></i></span>
+                        <div class="recent-item-copy"><div class="recent-item-name">{{ level.name }}</div><div class="recent-item-date">{{ level.code }} · Level {{ level.level_number }}</div></div>
+                    </div>
+                    {% empty %}
+                    <div class="text-muted small">No study-level records yet.</div>
+                    {% endfor %}
+                </div>
+            </section>
+        </aside>
+    </div>
+
+<!-- Add/Edit Modal -->
+<div id="levelModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h5 class="mb-0 text-white" id="modalTitle">Add Study Level</h5>
+            <button type="button" class="btn-close btn-close-white" onclick="closeModal()"></button>
+        </div>
+        <div class="modal-body" id="modalBody">
+            <div class="text-center py-4">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" onclick="closeModal()">Cancel</button>
+            <button type="button" class="btn btn-primary" id="saveBtn">Save</button>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Modal -->
+<div id="deleteModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h5 class="mb-0 text-white">Delete Study Level</h5>
+            <button type="button" class="btn-close btn-close-white" onclick="closeDeleteModal()"></button>
+        </div>
+        <div class="modal-body" id="deleteModalBody">
+            <div class="text-center py-4">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" onclick="closeDeleteModal()">Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Delete</button>
+        </div>
+    </div>
+</div>
+
+<style>
+.modal-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5); display: none;
+    justify-content: center; align-items: center; z-index: 9999;
+}
+.modal-overlay.show { display: flex; }
+.modal-content {
+    background: #fff; border-radius: 12px; max-width: 600px; width: 95%;
+    max-height: 80vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+}
+.modal-header { padding: 20px 24px; border-bottom: 1px solid #e9ecef; background: #1e3a5f; color: #fff; }
+.modal-body { padding: 24px; }
+.modal-footer { padding: 16px 24px; border-top: 1px solid #e9ecef; display: flex; gap: 8px; justify-content: flex-end; }
+.btn-close-white { filter: invert(1) grayscale(100%) brightness(200%); }
+</style>
+
+<script>
+function openAddModal() {
+    const modal = document.getElementById('levelModal');
+    const body = document.getElementById('modalBody');
+    const title = document.getElementById('modalTitle');
+    
+    title.textContent = 'Add Study Level';
+    modal.classList.add('show');
+    
+    fetch('{% url "academics:study_level_create" %}', {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(response => response.text())
+    .then(html => {
+        body.innerHTML = html;
+        setupForm();
+    })
+    .catch(err => {
+        body.innerHTML = '<div class="alert alert-danger">Error loading form. Please try again.</div>';
+    });
+}
+
+function editLevel(pk) {
+    const modal = document.getElementById('levelModal');
+    const body = document.getElementById('modalBody');
+    const title = document.getElementById('modalTitle');
+    
+    title.textContent = 'Edit Study Level';
+    modal.classList.add('show');
+    
+    fetch(`/academics/study-levels/${pk}/edit/`, {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(response => response.text())
+    .then(html => {
+        body.innerHTML = html;
+        setupForm();
+    })
+    .catch(err => {
+        body.innerHTML = '<div class="alert alert-danger">Error loading form. Please try again.</div>';
+    });
+}
+
+function deleteLevel(pk) {
+    const modal = document.getElementById('deleteModal');
+    const body = document.getElementById('deleteModalBody');
+    
+    modal.classList.add('show');
+    
+    fetch(`/academics/study-levels/${pk}/delete/`, {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(response => response.text())
+    .then(html => {
+        body.innerHTML = html;
+        setupDeleteForm();
+    })
+    .catch(err => {
+        body.innerHTML = '<div class="alert alert-danger">Error loading delete confirmation. Please try again.</div>';
+    });
+}
+
+function closeModal() {
+    document.getElementById('levelModal').classList.remove('show');
+}
+
+function closeDeleteModal() {
+    document.getElementById('deleteModal').classList.remove('show');
+}
+
+function setupForm() {
+    const form = document.querySelector('#modalBody form');
+    const saveBtn = document.getElementById('saveBtn');
+    
+    if (form && saveBtn) {
+        saveBtn.onclick = function() {
+            const btn = this;
+            const originalText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Saving...';
+            
+            const formData = new FormData(form);
+            fetch(form.action, {
+                method: 'POST',
+                body: formData,
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
+                    let errorMsg = 'Error saving study level:\n';
+                    try {
+                        const errors = JSON.parse(data.errors);
+                        for (const field in errors) {
+                            errorMsg += field + ': ' + errors[field].join(', ') + '\n';
+                        }
+                    } catch {
+                        errorMsg += data.errors || 'Unknown error';
+                    }
+                    alert(errorMsg);
+                }
+            })
+            .catch(err => {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+                alert('Error saving study level. Please try again.');
+            });
+        };
+    }
+}
+
+function setupDeleteForm() {
+    const form = document.querySelector('#deleteModalBody form');
+    const deleteBtn = document.getElementById('confirmDeleteBtn');
+    
+    if (form && deleteBtn) {
+        deleteBtn.onclick = function() {
+            const btn = this;
+            const originalText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Deleting...';
+            
+            fetch(form.action, {
+                method: 'POST',
+                body: new FormData(form),
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
+                    alert(data.message || 'Error deleting study level.');
+                }
+            })
+            .catch(err => {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+                alert('Error deleting study level. Please try again.');
+            });
+        };
+    }
+}
+
+// Close on backdrop click
+document.getElementById('levelModal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+});
+document.getElementById('deleteModal').addEventListener('click', function(e) {
+    if (e.target === this) closeDeleteModal();
+});
+</script>
+
+</div>
+{% endblock %}

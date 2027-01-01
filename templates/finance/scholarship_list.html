@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Scholarships{% endblock %}
+
+{% block content %}
+<div class="module-directory-page">
+        <div class="module-heading">
+        <div>
+            <div class="module-breadcrumb"><a href="{% url 'dashboard' %}">Home</a> <i class="bi bi-chevron-right"></i> Finance <i class="bi bi-chevron-right"></i> Scholarships</div>
+            <h1 class="page-title"><i class="bi bi-award me-1"></i>Scholarships</h1>
+            <p class="text-muted mb-0">Manage student scholarships and sponsorships.</p>
+        </div>
+    </div>
+
+    <div class="module-layout">
+        <main>
+            {% if directory_stats %}
+            <section class="module-stat-grid" aria-label="Summary">
+                {% for s in directory_stats %}
+                <div class="module-stat {{ s.color }}"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi {{ s.icon }}"></i></span>{{ s.label }}</div><div class="module-stat-value">{{ s.value }}</div><div class="module-stat-note">{{ s.note }}</div></div>
+                {% endfor %}
+            </section>
+            {% endif %}
+
+
+
+
+<div class="card mb-3">
+    <div class="card-body py-3">
+        
+            <section class="module-panel module-filter-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-funnel me-1"></i>Find Scholarships</h2><span class="text-muted" style="font-size:.6rem;">Search and refine the directory</span></div>
+                <div class="module-panel-body"><form method="get" class="row g-2 align-items-end">
+            <div class="col-md-6">
+                <label class="form-label mb-1" style="font-size:.8rem;">Search</label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" name="search" value="{{ search }}" class="form-control"
+                           placeholder="Student name, ID, scholarship name, sponsor…">
+                </div>
+            </div>
+            <div class="col-md-4 d-flex gap-1">
+                <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Search</button>
+                <a href="{% url 'finance:scholarship_list' %}" class="btn btn-outline-secondary btn-sm">Clear</a>
+            </div>
+        </form>
+                </div>
+            </section>
+
+    </div>
+</div>
+
+<div class="card">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 px-3 py-2 border-bottom">
+        <h2 style="margin:0;color:#2d4055;font-size:.76rem;font-weight:700;"><i class="bi bi-list-ul me-1"></i>Scholarship Directory</h2>
+        {% include "includes/per_page_selector.html" %}
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Scholarship Name</th>
+                    <th>Student</th>
+                    <th>Sponsor</th>
+                    <th class="text-end">Amount (UGX)</th>
+                    <th>Session</th>
+                    <th>Awarded</th>
+                    <th>Status</th>
+                    <th>Criteria</th><th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in scholarships %}
+                <tr>
+                    <td class="fw-medium">{{ s.name }}</td>
+                    <td>
+                        <div class="fw-medium">{{ s.student.user.get_full_name }}</div>
+                        <small class="text-muted">{{ s.student.student_id }}</small>
+                    </td>
+                    <td style="font-size:.83rem;">{{ s.sponsor|default:"—" }}</td>
+                    <td class="text-end fw-bold text-primary">{{ s.amount|floatformat:0 }}</td>
+                    <td style="font-size:.83rem;">{{ s.session.name }}</td>
+                    <td style="font-size:.83rem;">{{ s.awarded_date|date:"M d, Y" }}</td>
+                    <td>
+                        {% if s.is_active %}
+                        <span class="badge bg-success badge-role">Active</span>
+                        {% else %}
+                        <span class="badge bg-secondary badge-role">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-muted" style="font-size:.82rem;">
+                        {% if s.criteria %}
+                        {{ s.criteria|truncatechars:60 }}
+                        {% else %}—{% endif %}
+                    </td>
+                <td class="text-end">
+                        <button type="button" onclick="loadModalForm('/quick-edit/edit_scholarship/{{ s.pk }}/', '<i class=&quot;bi bi-pencil me-2&quot;></i>Edit Scholarship', 'Save Changes')" class="btn btn-sm btn-outline-secondary" title="Edit"><i class="bi bi-pencil"></i></button>
+                        <form method="post" action="{% url 'accounts:quick_delete' 'delete_scholarship' s.pk %}" class="d-inline">{% csrf_token %}<button type="submit" onclick="if(confirm('Delete this scholarship?')){fetch(this.form.action,{method:'POST',body:new FormData(this.form)}).then(r=>r.json()).then(d=>{alert(d.message);if(d.success)location.reload();})} return false;" class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></button></form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="9" class="text-center text-muted py-5">
+                        <i class="bi bi-award" style="font-size:2rem;"></i>
+                        <p class="mt-2 mb-0">No scholarships found.</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "includes/list_pagination_footer.html" %}
+</div>
+
+        </main>
+        <aside class="module-aside">
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-lightning-charge me-1"></i>Quick Actions</h2></div>
+                <div class="module-panel-body">
+                    <div class="quick-actions-grid">
+                        <button type="button" class="quick-action" style="background:#fff;border:1px solid #edf1f5;cursor:pointer;" onclick="window.print()"><i class="bi bi-printer"></i>Print List</button>
+                        
+                        <button type="button" class="quick-action" style="background:#fff;border:1px solid #edf1f5;cursor:pointer;" onclick="exportTableToCSV('export.csv')"><i class="bi bi-download"></i>Export List</button>
+                        
+                        <a class="quick-action" href="{% url 'finance:dashboard' %}"><i class="bi bi-speedometer2"></i>Finance Overview</a>
+                        <a class="quick-action" href="{% url 'finance:invoice_list' %}"><i class="bi bi-receipt"></i>Invoices</a>
+                        <a class="quick-action" href="{% url 'finance:students' %}"><i class="bi bi-people"></i>Student Finance</a>
+                        <a class="quick-action" href="{% url 'finance:payment_list' %}"><i class="bi bi-cash"></i>Payments</a>
+                        <button type="button" class="quick-action" style="background:none;border:1px solid #edf1f5;cursor:pointer;" onclick="loadModalForm('/quick-create/add_scholarship/', '<i class=&quot;bi bi-award me-2&quot;></i>Award Scholarship', 'Award')"><i class="bi bi-plus-circle"></i>Award Scholarship</button>
+                    </div>
+                </div>
+            </section>
+            {% if page_obj %}
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-bar-chart me-1"></i>Summary</h2></div>
+                <div class="module-panel-body">
+                    <div class="d-flex justify-content-between align-items-center py-1 border-bottom"><span class="text-muted">Total Records</span><strong>{{ page_obj.paginator.count }}</strong></div>
+                    <div class="d-flex justify-content-between align-items-center py-1"><span class="text-muted">Page</span><strong>{{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</strong></div>
+                </div>
+            </section>
+            {% endif %}
+                    {% if recent_items %}
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-clock-history me-1"></i>Recently Added</h2></div>
+                <div class="module-panel-body">
+                    {% for item in recent_items %}
+                    <div class="d-flex align-items-center gap-2 py-1 {% if not forloop.last %}border-bottom{% endif %}">
+                        <i class="bi bi-dot text-muted"></i>
+                        <span class="text-truncate" style="font-size:.68rem;">{{ item }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endif %}
+        </aside>
+    </div>
+</div>
+{% endblock %}

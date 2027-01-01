@@ -1,0 +1,632 @@
+{% extends "base.html" %}
+{% block title %}Courses{% endblock %}
+
+{% block extra_css %}
+<style>
+    .course-directory { color: #25364a; }
+    .courses-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 1rem; }
+    .courses-heading .page-title { margin-bottom: .15rem; }
+    .courses-breadcrumb { color: #8a98a9; font-size: .72rem; }
+    .courses-layout { display: grid; grid-template-columns: minmax(0, 1fr) 245px; gap: .85rem; align-items: start; }
+    .course-stat-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .55rem; margin-bottom: .8rem; }
+    .course-stat { min-height: 94px; padding: .68rem .7rem; border: 1px solid #e7edf3; border-radius: .7rem; background: #fff; box-shadow: 0 3px 12px rgba(20,45,70,.035); }
+    .course-stat-top { display: flex; align-items: center; gap: .4rem; margin-bottom: .45rem; color: #8794a3; font-size: .63rem; font-weight: 650; line-height: 1.2; }
+    .course-stat-icon { display: inline-flex; flex: 0 0 24px; height: 24px; align-items: center; justify-content: center; border-radius: 50%; font-size: .75rem; }
+    .course-stat-value { color: #223449; font-size: 1.15rem; font-weight: 750; line-height: 1.15; }
+    .course-stat-note { margin-top: .2rem; color: #9aa6b2; font-size: .58rem; }
+    .course-blue .course-stat-icon { background: #e5f0ff; color: #2873d8; }
+    .course-green .course-stat-icon { background: #e5f7ee; color: #22985a; }
+    .course-gray .course-stat-icon { background: #f0f2f5; color: #758193; }
+    .course-purple .course-stat-icon { background: #f0eaff; color: #7951c8; }
+    .course-orange .course-stat-icon { background: #fff0df; color: #e28b25; }
+    .course-teal .course-stat-icon { background: #e4f7f7; color: #258b8b; }
+    .course-panel { border: 1px solid #e7edf3; border-radius: .7rem; background: #fff; box-shadow: 0 3px 12px rgba(20,45,70,.035); }
+    .course-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .72rem .85rem; border-bottom: 1px solid #edf1f5; }
+    .course-panel-heading h2 { margin: 0; color: #2d4055; font-size: .78rem; font-weight: 700; }
+    .course-panel-body { padding: .8rem; }
+    .course-filter-panel .course-panel-heading { padding: .55rem .75rem; }
+    .course-filter-panel .course-panel-body { padding: .55rem .65rem; }
+    .course-filter-grid { display: grid; grid-template-columns: minmax(170px, 1.4fr) repeat(3, minmax(110px, 1fr)); column-gap: .5rem; row-gap: .32rem; align-items: end; }
+    .course-filter-grid > div { min-width: 0; }
+    .course-filter-grid .form-label { margin-bottom: .18rem; text-transform: none; letter-spacing: 0; font-size: .62rem; line-height: 1.15; }
+    .course-filter-grid .form-control,
+    .course-filter-grid .form-select { min-height: 32px; padding: .25rem .55rem; border-radius: .35rem; font-size: .72rem; }
+    .course-filter-actions { display: flex; gap: .35rem; align-items: end; }
+    .course-filter-actions .btn { padding: .3rem .55rem; font-size: .7rem; }
+    .course-filter-actions .btn { white-space: nowrap; }
+    .course-table-wrap { overflow-x: auto; }
+    .course-table { width: 100%; min-width: 690px; table-layout: fixed; margin: 0; }
+    .course-table thead th { padding: .65rem .6rem; border-bottom: 1px solid #e9eef3; background: #f9fbfd; color: #8190a0; font-size: .62rem; font-weight: 700; text-transform: uppercase; letter-spacing: .035em; white-space: nowrap; }
+    .course-table th:nth-child(1), .course-table td:nth-child(1) { width: 29%; }
+    .course-table th:nth-child(2), .course-table td:nth-child(2) { width: 22%; }
+    .course-table th:nth-child(3), .course-table td:nth-child(3) { width: 10%; text-align: center; }
+    .course-table th:nth-child(4), .course-table td:nth-child(4) { width: 18%; }
+    .course-table th:nth-child(5), .course-table td:nth-child(5) { width: 12%; }
+    .course-table th:nth-child(6), .course-table td:nth-child(6) { width: 9%; }
+    .course-table tbody td { overflow: hidden; padding: .58rem .6rem; border-color: #f0f3f6; color: #46576a; font-size: .7rem; vertical-align: middle; text-overflow: ellipsis; white-space: nowrap; }
+    .course-table tbody tr:hover { background: #fbfdff; }
+    .course-code { color: #2c3d51; font-size: .68rem; font-weight: 700; white-space: nowrap; }
+    .course-title { color: #2c3d51; font-weight: 650; }
+    .course-muted { display: block; color: #96a1ad; font-size: .62rem; }
+    .course-table .course-title { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .course-state { display: inline-flex; align-items: center; gap: .28rem; padding: .25rem .48rem; border-radius: 999px; font-size: .61rem; font-weight: 650; }
+    .course-state::before { width: 5px; height: 5px; border-radius: 50%; background: currentColor; content: ""; }
+    .course-state-active { background: #e8f7ee; color: #258452; }
+    .course-state-inactive { background: #f0f2f5; color: #718092; }
+    .course-row-actions { display: flex; justify-content: flex-end; gap: .25rem; }
+    .course-row-actions .btn { display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; padding: 0; border: 1px solid #e4eaf0; border-radius: .45rem; color: #63758a; }
+    .course-row-actions .btn:hover { border-color: #b8c9dc; background: #f5f9fd; color: #1e5b9e; }
+    .course-aside .course-panel { margin-bottom: .75rem; }
+    .course-quick-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+    .course-quick-action { display: flex; min-height: 63px; flex-direction: column; align-items: center; justify-content: center; gap: .28rem; border: 1px solid #edf1f5; border-radius: .55rem; color: #5f7084; font-size: .61rem; font-weight: 600; text-align: center; }
+    .course-quick-action:hover { border-color: #cad8e7; background: #f8fbff; color: #245b98; }
+    .course-quick-action i { display: inline-flex; width: 25px; height: 25px; align-items: center; justify-content: center; border-radius: .4rem; background: #eaf1fb; color: #326eb5; font-size: .78rem; }
+    .course-quick-action.add-course i { background: #2458cb; color: #fff; }
+    .course-summary-list, .course-recent-list { display: grid; gap: .55rem; }
+    .course-summary-item { display: flex; align-items: center; justify-content: space-between; gap: .55rem; color: #718094; font-size: .67rem; }
+    .course-summary-label { display: inline-flex; align-items: center; gap: .4rem; }
+    .course-summary-label i { color: #7d9bc0; }
+    .course-summary-value { color: #34485f; font-weight: 700; }
+    .course-recent-item { display: flex; align-items: center; gap: .5rem; }
+    .course-recent-icon { display: inline-flex; width: 28px; height: 28px; flex: 0 0 28px; align-items: center; justify-content: center; border-radius: .5rem; background: #edf3fb; color: #4775aa; font-size: .74rem; }
+    .course-recent-copy { min-width: 0; }
+    .course-recent-code { color: #47596e; font-size: .65rem; font-weight: 700; }
+    .course-recent-title { overflow: hidden; color: #9aa5b1; font-size: .59rem; text-overflow: ellipsis; white-space: nowrap; }
+    .course-list-footer { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .7rem .85rem; border-top: 1px solid #edf1f5; color: #8995a3; font-size: .65rem; }
+    .course-list-footer .page-link { padding: .28rem .55rem; border-color: #e8edf2; color: #52677f; font-size: .68rem; }
+    .course-list-footer .page-item.active .page-link { border-color: #285bc4; background: #285bc4; color: #fff; }
+    .course-empty { padding: 2rem 1rem !important; color: #97a2ae !important; text-align: center; }
+    @media (max-width: 1399.98px) { .course-stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 991.98px) { .courses-layout { grid-template-columns: 1fr; } .course-aside { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; } .course-aside .course-panel { margin-bottom: 0; } .course-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 575.98px) { .courses-heading { align-items: flex-start; flex-direction: column; } .course-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .course-aside { grid-template-columns: 1fr; } .course-filter-grid { grid-template-columns: 1fr; } .course-list-footer { align-items: flex-start; flex-direction: column; } }
+    @media print { .course-aside, .courses-heading-actions, .course-filter-panel, .course-row-actions, .course-list-footer, .sidebar, .navbar { display: none !important; } .courses-layout { display: block; } }
+    .course-directory { color: #4d5e72; font-size: .61rem; }
+    .courses-heading { align-items: flex-end; gap: 12px; margin-bottom: 8px; }
+    .courses-heading .page-title { margin-bottom: 1px; color: #253b52; font-size: 1.1rem; font-weight: 750; }
+    .courses-heading .page-title i { color: #1e3a5f; font-size: .95rem; }
+    .courses-heading p { margin-top: 1px !important; color: #8793a1 !important; font-size: .62rem; }
+    .courses-breadcrumb { margin-bottom: 2px; color: #8793a1; font-size: .62rem; }
+    .courses-breadcrumb i { font-size: .52rem; }
+    .courses-layout { grid-template-columns: minmax(0, 1fr) minmax(190px, 250px); gap: 12px; }
+    .course-stat-grid { gap: 7px; margin-bottom: 10px; }
+    .course-stat, .course-panel { border-color: #e7edf3; border-radius: 8px; box-shadow: 0 3px 12px rgba(20,45,70,.03); }
+    .course-stat { min-height: 64px; padding: 8px 9px; }
+    .course-stat-top { gap: 4px; margin-bottom: 4px; color: #8793a1; font-size: .52rem; font-weight: 700; letter-spacing: .035em; line-height: 1.15; text-transform: uppercase; }
+    .course-stat-icon { width: 20px; height: 20px; flex-basis: 20px; font-size: .62rem; }
+    .course-stat-value { color: #2d4055; font-size: .95rem; }
+    .course-stat-note { margin-top: 2px; color: #96a1ae; font-size: .52rem; }
+    .course-panel-heading { padding: 8px 10px; }
+    .course-panel-heading h2 { font-size: .75rem; }
+    .course-panel-body { padding: 8px 10px; }
+    .course-filter-grid .form-label { margin-bottom: 2px; color: #8793a1; font-size: .52rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+    .course-filter-grid .form-control, .course-filter-grid .form-select { height: 28px; min-height: 28px; padding: 3px 7px; border: 1px solid #dbe4ec; border-radius: 5px; color: #405269; font-size: .62rem; }
+    .course-filter-actions .btn { height: 28px; padding: 3px 8px; font-size: .6rem; font-weight: 650; }
+    .course-table thead th { padding: 7px 6px; color: #8190a0; font-size: .56rem; letter-spacing: .035em; }
+    .course-table tbody td { padding: 7px 6px; color: #4d5e72; font-size: .61rem; }
+    .course-code, .course-title { font-size: .63rem; }
+    .course-muted { font-size: .55rem; }
+    .course-state { padding: 2px 6px; font-size: .53rem; }
+    .course-row-actions .btn { width: 24px; height: 24px; border-radius: 4px; font-size: .6rem; }
+    .course-quick-grid { gap: 5px; }
+    .course-quick-action { min-height: 54px; gap: 4px; border-radius: 6px; font-size: .56rem; }
+    .course-quick-action i { width: 22px; height: 22px; font-size: .72rem; }
+    .course-summary-item { padding: 5px 0; border-bottom: 1px solid #f0f3f6; font-size: .62rem; }
+    .course-summary-item:last-child { border-bottom: 0; }
+    .course-recent-icon { width: 24px; height: 24px; flex-basis: 24px; border-radius: 50%; font-size: .58rem; }
+    .course-recent-code { font-size: .6rem; }
+    .course-recent-title { font-size: .53rem; }
+    .course-list-footer { padding: 8px 10px; font-size: .6rem; }
+    .course-list-footer .page-link { padding: 2px 7px; font-size: .58rem; }
+    .course-list-footer .page-item.active .page-link { border-color: #1e3a5f; background: #1e3a5f; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="module-directory-page">
+<div class="course-directory">
+    <div class="courses-heading">
+        <div>
+            <div class="courses-breadcrumb"><a href="{% url 'dashboard' %}">Home</a> <i class="bi bi-chevron-right"></i> Academics <i class="bi bi-chevron-right"></i> Courses</div>
+            <h1 class="page-title"><i class="bi bi-journal-bookmark"></i> Courses</h1>
+            <p class="text-muted mb-0">Browse course offerings, credits, and programme placement.</p>
+        </div>
+        <div class="courses-heading-actions d-flex gap-2">
+            {% if can_manage_courses %}<button type="button" class="btn btn-primary btn-sm" id="openAddCourseBtn"><i class="bi bi-plus-circle me-1"></i>Add Course</button>{% endif %}
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button>
+        </div>
+    </div>
+
+    <div class="courses-layout">
+        <main>
+            <section class="course-stat-grid" aria-label="Course totals">
+                <div class="course-stat course-blue"><div class="course-stat-top"><span class="course-stat-icon"><i class="bi bi-journals"></i></span>Total Courses</div><div class="course-stat-value">{{ summary.total|default:0 }}</div><div class="course-stat-note">In your access scope</div></div>
+                <div class="course-stat course-green"><div class="course-stat-top"><span class="course-stat-icon"><i class="bi bi-check-circle"></i></span>Active</div><div class="course-stat-value">{{ summary.active|default:0 }}</div><div class="course-stat-note">Open for registration</div></div>
+                <div class="course-stat course-gray"><div class="course-stat-top"><span class="course-stat-icon"><i class="bi bi-pause-circle"></i></span>Inactive</div><div class="course-stat-value">{{ summary.inactive|default:0 }}</div><div class="course-stat-note">Not currently offered</div></div>
+                <div class="course-stat course-purple"><div class="course-stat-top"><span class="course-stat-icon"><i class="bi bi-bookmark-star"></i></span>Core</div><div class="course-stat-value">{{ summary.core|default:0 }}</div><div class="course-stat-note">Core course offerings</div></div>
+                <div class="course-stat course-orange"><div class="course-stat-top"><span class="course-stat-icon"><i class="bi bi-lightbulb"></i></span>Electives</div><div class="course-stat-value">{{ summary.elective|default:0 }}</div><div class="course-stat-note">Elective offerings</div></div>
+                <div class="course-stat course-teal"><div class="course-stat-top"><span class="course-stat-icon"><i class="bi bi-award"></i></span>Credit Units</div><div class="course-stat-value">{{ summary.credits|default:0 }}</div><div class="course-stat-note">Across listed courses</div></div>
+            </section>
+
+            <section class="course-panel course-filter-panel mb-3">
+                <div class="course-panel-heading"><h2><i class="bi bi-funnel me-1"></i>Find Courses</h2><span class="text-muted small">Search and refine the catalog</span></div>
+                <div class="course-panel-body">
+                    <form method="get" class="course-filter-grid">
+                        <div>
+                            <label for="course-search" class="form-label">Code, title, or department</label>
+                            <input id="course-search" type="search" name="search" class="form-control form-control-sm" value="{{ search }}" placeholder="Search courses">
+                        </div>
+                        <div>
+                            <label for="course-department" class="form-label">Department</label>
+                            <select id="course-department" name="department" class="form-select form-select-sm">
+                                <option value="">All departments</option>
+                                {% for dept in departments %}<option value="{{ dept.pk }}" {% if department_filter == dept.pk|stringformat:"s" %}selected{% endif %}>{{ dept.name }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="course-programme" class="form-label">Programme</label>
+                            <select id="course-programme" name="programme" class="form-select form-select-sm">
+                                <option value="">All programmes</option>
+                                {% for programme in programmes %}<option value="{{ programme.pk }}" {% if programme_filter == programme.pk|stringformat:"s" %}selected{% endif %}>{{ programme.code }} — {{ programme.name }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="course-level" class="form-label">Level</label>
+                            <select id="course-level" name="level" class="form-select form-select-sm">
+                                <option value="">All levels</option>
+                                {% for level in levels %}<option value="{{ level }}" {% if level_filter == level|stringformat:"s" %}selected{% endif %}>{{ level }} Level</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="course-type" class="form-label">Course type</label>
+                            <select id="course-type" name="course_type" class="form-select form-select-sm">
+                                <option value="">All types</option>
+                                {% for value, label in course_types %}<option value="{{ value }}" {% if type_filter == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="course-status" class="form-label">Status</label>
+                            <select id="course-status" name="status" class="form-select form-select-sm">
+                                <option value="">All statuses</option>
+                                <option value="active" {% if status_filter == "active" %}selected{% endif %}>Active</option>
+                                <option value="inactive" {% if status_filter == "inactive" %}selected{% endif %}>Inactive</option>
+                            </select>
+                        </div>
+                        <div class="course-filter-actions">
+                            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search me-1"></i>Search</button>
+                            <a href="{% url 'academics:course_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</a>
+                        </div>
+                        <input type="hidden" name="per_page" value="{{ per_page }}">
+                    </form>
+                </div>
+            </section>
+
+            <section class="course-panel">
+                <div class="course-panel-heading">
+                    <h2><i class="bi bi-list-ul me-1"></i>Course Catalog</h2>
+                    <form method="get" class="d-flex align-items-center gap-2">
+                        {% if search %}<input type="hidden" name="search" value="{{ search }}">{% endif %}
+                        {% if department_filter %}<input type="hidden" name="department" value="{{ department_filter }}">{% endif %}
+                        {% if programme_filter %}<input type="hidden" name="programme" value="{{ programme_filter }}">{% endif %}
+                        {% if level_filter %}<input type="hidden" name="level" value="{{ level_filter }}">{% endif %}
+                        {% if type_filter %}<input type="hidden" name="course_type" value="{{ type_filter }}">{% endif %}
+                        {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+                        <label for="course-per-page" class="text-muted small">Show</label>
+                        <select id="course-per-page" name="per_page" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="7" {% if per_page == "7" %}selected{% endif %}>7</option>
+                            <option value="10" {% if per_page == "10" %}selected{% endif %}>10</option>
+                            <option value="25" {% if per_page == "25" %}selected{% endif %}>25</option>
+                            <option value="50" {% if per_page == "50" %}selected{% endif %}>50</option>
+                            <option value="100" {% if per_page == "100" %}selected{% endif %}>100</option>
+                        </select>
+                        <span class="text-muted small">entries</span>
+                    </form>
+                </div>
+                <div class="course-table-wrap">
+                    <table class="table course-table">
+                        <thead><tr><th>Course</th><th>Department</th><th>Credits</th><th>Level / Semester</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+                        <tbody>
+                            {% for course in courses %}
+                            <tr data-course-id="{{ course.pk }}" data-course-code="{{ course.code }}" data-course-title="{{ course.title }}" data-course-credits="{{ course.credit_units }}" data-course-level="{{ course.level }}" data-course-type="{{ course.course_type }}" data-course-description="{{ course.description|escape }}" data-course-max-students="{{ course.max_students }}" data-course-department="{{ course.department.pk }}" data-course-active="{{ course.is_active|yesno:'true,false' }}">
+                                <td><span class="course-code">{{ course.code }}</span><span class="course-muted course-title">{{ course.title }}</span></td>
+                                <td>{{ course.department.name }}</td>
+                                <td><span class="fw-semibold">{{ course.credit_units }}</span><span class="course-muted">units</span></td>
+                                <td><span class="fw-semibold">{{ course.level }} Level</span><span class="course-muted">{{ course.semester.name|default:"Semester not set" }}</span></td>
+                                <td><span class="course-state {% if course.is_active %}course-state-active{% else %}course-state-inactive{% endif %}">{% if course.is_active %}Active{% else %}Inactive{% endif %}</span></td>
+                                <td>
+                                    <div class="course-row-actions">
+                                        <a href="{% url 'academics:course_detail' course.pk %}" class="btn" title="View course" aria-label="View {{ course.code }}"><i class="bi bi-eye"></i></a>
+                                        {% if can_manage_courses %}<button type="button" class="btn edit-course-btn" data-course-id="{{ course.pk }}" title="Edit course" aria-label="Edit {{ course.code }}"><i class="bi bi-pencil"></i></button>{% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="6" class="course-empty"><i class="bi bi-journal-x d-block fs-4 mb-2"></i>No courses match these filters.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="course-list-footer">
+                    <span>Showing {{ page_obj.start_index|default:0 }}–{{ page_obj.end_index|default:0 }} of {{ page_obj.paginator.count }} courses</span>
+                    {% if page_obj.paginator.num_pages > 1 %}
+                    <nav aria-label="Course pages">
+                        <ul class="pagination pagination-sm mb-0">
+                            <li class="page-item {% if not page_obj.has_previous %}disabled{% endif %}"><a class="page-link" href="?{% if query_params %}{{ query_params }}&amp;{% endif %}per_page={{ per_page }}&amp;page={% if page_obj.has_previous %}{{ page_obj.previous_page_number }}{% else %}1{% endif %}">Previous</a></li>
+                            <li class="page-item active"><span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+                            <li class="page-item {% if not page_obj.has_next %}disabled{% endif %}"><a class="page-link" href="?{% if query_params %}{{ query_params }}&amp;{% endif %}per_page={{ per_page }}&amp;page={% if page_obj.has_next %}{{ page_obj.next_page_number }}{% else %}{{ page_obj.paginator.num_pages }}{% endif %}">Next</a></li>
+                        </ul>
+                    </nav>
+                    {% endif %}
+                </div>
+            </section>
+        </main>
+
+        <aside class="course-aside">
+            <section class="course-panel">
+                <div class="course-panel-heading"><h2><i class="bi bi-lightning-charge me-1"></i>Quick Actions</h2></div>
+                <div class="course-panel-body">
+                    <div class="course-quick-grid">
+                        {% if can_manage_courses %}<button class="course-quick-action add-course" type="button" id="openCourseQuickAction"><i class="bi bi-plus-circle"></i>Add Course</button>{% endif %}
+                        <a class="course-quick-action" href="{% url 'academics:programme_list' %}"><i class="bi bi-diagram-3"></i>Programmes</a>
+                        <a class="course-quick-action" href="{% url 'academics:department_list' %}"><i class="bi bi-building"></i>Departments</a>
+                        <a class="course-quick-action" href="{% url 'academics:study_level_list' %}"><i class="bi bi-bar-chart-steps"></i>Study Levels</a>
+                    </div>
+                </div>
+            </section>
+            <section class="course-panel">
+                <div class="course-panel-heading"><h2><i class="bi bi-bar-chart-line me-1"></i>Course Summary</h2><span class="text-muted small">Current catalog</span></div>
+                <div class="course-panel-body course-summary-list">
+                    <div class="course-summary-item"><span class="course-summary-label"><i class="bi bi-journals"></i>Total courses</span><span class="course-summary-value">{{ summary.total|default:0 }}</span></div>
+                    <div class="course-summary-item"><span class="course-summary-label"><i class="bi bi-check-circle"></i>Active courses</span><span class="course-summary-value">{{ summary.active|default:0 }}</span></div>
+                    <div class="course-summary-item"><span class="course-summary-label"><i class="bi bi-building"></i>Departments</span><span class="course-summary-value">{{ department_count }}</span></div>
+                    <div class="course-summary-item"><span class="course-summary-label"><i class="bi bi-person-lines-fill"></i>Programmes</span><span class="course-summary-value">{{ programme_count }}</span></div>
+                </div>
+            </section>
+            <section class="course-panel">
+                <div class="course-panel-heading"><h2><i class="bi bi-clock-history me-1"></i>Recently Added</h2></div>
+                <div class="course-panel-body course-recent-list">
+                    {% for course in recent_courses %}
+                    <div class="course-recent-item"><span class="course-recent-icon"><i class="bi bi-journal-text"></i></span><div class="course-recent-copy"><div class="course-recent-code">{{ course.code }} · {{ course.created_at|date:"M j, Y" }}</div><div class="course-recent-title">{{ course.title }}</div></div></div>
+                    {% empty %}<div class="text-muted small">No courses have been added yet.</div>{% endfor %}
+                </div>
+            </section>
+        </aside>
+    </div>
+</div>
+
+<!-- Add Course Modal -->
+{% if can_manage_courses %}
+<div id="addCourseModal" class="course-modal-overlay" style="display:none;">
+    <div class="course-modal-content">
+        <div class="course-modal-header">
+            <h5 class="mb-0"><i class="bi bi-plus-circle me-2"></i>Create New Course</h5>
+            <button type="button" class="btn-close btn-close-white" id="closeModalBtn"></button>
+        </div>
+        <div class="course-modal-body">
+            <form id="addCourseForm" method="post" action="{% url 'academics:course_create' %}">
+                {% csrf_token %}
+                
+                <div class="row g-3">
+                    <!-- Programme Selection Section (First) -->
+                    <div class="col-12">
+                        <div class="border rounded p-3" style="background:#f8f9fa;">
+                            <h6 class="fw-bold mb-3 text-sm"><i class="bi bi-building me-2"></i>Programme Selection</h6>
+                            
+                            <!-- Faculty Dropdown -->
+                            <div class="mb-3">
+                                <label class="form-label text-xs fw-semibold mb-1">Faculty</label>
+                                <select class="form-select form-select-sm" id="facultySelect">
+                                    <option value="">-- Select Faculty --</option>
+                                    {% for faculty in faculties %}
+                                    <option value="{{ faculty.pk }}" data-departments="{% for dept in faculty.departments.all %}{{ dept.pk }}:{% endfor %}">{{ faculty.name }} ({{ faculty.code }})</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <!-- Programmes (filtered by faculty) -->
+                            <div class="mb-3" id="programmesSection" style="display:none;">
+                                <label class="form-label text-xs fw-semibold mb-1">Programmes</label>
+                                <div id="programmesList">
+                                    {% for programme in course_form.programmes.field.queryset %}
+                                    <div class="programme-item mb-2" data-faculty="{{ programme.department.faculty.pk }}" data-programme-id="{{ programme.pk }}">
+                                        <div class="form-check">
+                                            <input type="checkbox" 
+                                                   class="form-check-input programme-checkbox" 
+                                                   name="programmes" 
+                                                   value="{{ programme.pk }}"
+                                                   id="prog_{{ programme.pk }}"
+                                                   data-programme-id="{{ programme.pk }}">
+                                            <label class="form-check-label text-sm" for="prog_{{ programme.pk }}">
+                                                {{ programme.name }} <small class="text-muted">({{ programme.code }})</small>
+                                            </label>
+                                        </div>
+                                        <!-- Year & Semester (revealed when programme is checked) -->
+                                        <div class="programme-year-semester ms-4 mt-2" id="ys_{{ programme.pk }}" style="display:none;">
+                                            <div class="row g-2">
+                                                <div class="col-sm-4">
+                                                    <label class="form-label text-xs mb-1">Year of Study</label>
+                                                    <select class="form-select form-select-sm" name="programme_year_{{ programme.pk }}">
+                                                        <option value="">-- Year --</option>
+                                                        {% for year in study_years %}
+                                                        <option value="{{ year.pk }}">{{ year.name }}</option>
+                                                        {% endfor %}
+                                                    </select>
+                                                </div>
+                                                <div class="col-sm-4">
+                                                    <label class="form-label text-xs mb-1">Semester</label>
+                                                    <select class="form-select form-select-sm" name="programme_semester_{{ programme.pk }}">
+                                                        <option value="">-- Semester --</option>
+                                                        {% for sem in study_semesters %}
+                                                        <option value="{{ sem.pk }}">{{ sem.name }}</option>
+                                                        {% endfor %}
+                                                    </select>
+                                                </div>
+                                                <div class="col-sm-4">
+                                                    <label class="form-label text-xs mb-1">Course Type</label>
+                                                    <select class="form-select form-select-sm" name="programme_course_type_{{ programme.pk }}">
+                                                        <option value="">-- Type --</option>
+                                                        <option value="core">Core</option>
+                                                        <option value="elective">Elective</option>
+                                                        <option value="general">General Education</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% empty %}
+                                    <div class="col-12">
+                                        <p class="text-muted mb-0">No programmes available.</p>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Course Details Section -->
+                    <div class="col-12"><hr class="my-1"><h6 class="fw-bold mb-3 text-sm"><i class="bi bi-journal-text me-2"></i>Course Details</h6></div>
+                    
+                    <div class="col-md-6">
+                        <label class="form-label text-xs fw-semibold mb-1">Course Code</label>
+                        {{ course_form.code }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-xs fw-semibold mb-1">Course Title</label>
+                        {{ course_form.title }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-xs fw-semibold mb-1">Credit Units</label>
+                        {{ course_form.credit_units }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-xs fw-semibold mb-1">Max Students</label>
+                        {{ course_form.max_students }}
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label text-xs fw-semibold mb-1">Description</label>
+                        {{ course_form.description }}
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check">
+                            {{ course_form.is_active }}
+                            <label class="form-check-label text-sm" for="{{ course_form.is_active.id_for_label }}">Active</label>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+        <div class="course-modal-footer">
+            <button type="button" class="btn btn-outline-secondary" id="cancelModalBtn">Cancel</button>
+            <button type="button" class="btn btn-primary" id="submitCourseBtn">
+                <i class="bi bi-plus-circle me-1"></i>Create Course
+            </button>
+        </div>
+    </div>
+</div>
+
+<style>
+.course-modal-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5); display: none;
+    justify-content: center; align-items: flex-start; z-index: 9999;
+    padding-top: 40px; overflow-y: auto;
+}
+.course-modal-overlay.show { display: flex !important; }
+.course-modal-content {
+    background: #fff; border-radius: 12px; max-width: 800px; width: 95%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3); margin-bottom: 40px;
+}
+.course-modal-header { 
+    padding: 16px 24px; border-bottom: 1px solid #e9ecef; 
+    background: #1e3a5f; color: #fff; border-radius: 12px 12px 0 0;
+    display: flex; justify-content: space-between; align-items: center;
+}
+.course-modal-body { padding: 24px; }
+.course-modal-footer { 
+    padding: 16px 24px; border-top: 1px solid #e9ecef; 
+    display: flex; gap: 8px; justify-content: flex-end; 
+}
+.course-modal-body .form-control {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+    border-radius: 0.25rem;
+}
+.course-modal-body .form-select {
+    padding: 0.25rem 2.25rem 0.25rem 0.5rem;
+    font-size: 0.875rem;
+    border-radius: 0.25rem;
+}
+.course-modal-body textarea.form-control {
+    min-height: 60px;
+}
+.course-modal-body .form-check-input {
+    padding: 0.125rem;
+}
+</style>
+
+<script>
+(function() {
+    const modal = document.getElementById('addCourseModal');
+    const openBtn = document.getElementById('openAddCourseBtn');
+    const closeBtn = document.getElementById('closeModalBtn');
+    const cancelBtn = document.getElementById('cancelModalBtn');
+    const submitBtn = document.getElementById('submitCourseBtn');
+    const quickActionBtn = document.getElementById('openCourseQuickAction');
+    const form = document.getElementById('addCourseForm');
+    const facultySelect = document.getElementById('facultySelect');
+    const programmesSection = document.getElementById('programmesSection');
+    
+    function openModal() {
+        if (modal) modal.classList.add('show');
+    }
+    
+    function closeModal() {
+        if (modal) modal.classList.remove('show');
+    }
+    
+    if (openBtn) openBtn.addEventListener('click', openModal);
+    if (quickActionBtn && openBtn) quickActionBtn.addEventListener('click', function() { openBtn.click(); });
+    if (closeBtn) closeBtn.addEventListener('click', closeModal);
+    if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+    
+    if (modal) modal.addEventListener('click', function(e) {
+        if (e.target === modal) closeModal();
+    });
+    
+    // Faculty filter for programmes
+    if (facultySelect) {
+        facultySelect.addEventListener('change', function() {
+            const selectedFaculty = this.value;
+            const programmeItems = document.querySelectorAll('.programme-item');
+            let visibleCount = 0;
+            
+            programmeItems.forEach(function(item) {
+                if (!selectedFaculty || item.dataset.faculty === selectedFaculty) {
+                    item.style.display = '';
+                    visibleCount++;
+                } else {
+                    item.style.display = 'none';
+                    const checkbox = item.querySelector('.programme-checkbox');
+                    if (checkbox) {
+                        checkbox.checked = false;
+                        // Hide year/semester for unchecked hidden programmes
+                        const ysDiv = document.getElementById('ys_' + checkbox.dataset.programmeId);
+                        if (ysDiv) ysDiv.style.display = 'none';
+                    }
+                }
+            });
+            
+            if (programmesSection) {
+                programmesSection.style.display = selectedFaculty ? '' : 'none';
+            }
+        });
+    }
+    
+    // Show/hide year & semester when programme checkbox changes
+    document.querySelectorAll('.programme-checkbox').forEach(function(cb) {
+        cb.addEventListener('change', function() {
+            const progId = this.dataset.programmeId;
+            const ysDiv = document.getElementById('ys_' + progId);
+            if (ysDiv) {
+                ysDiv.style.display = this.checked ? '' : 'none';
+                // Clear selections when hiding
+                if (!this.checked) {
+                    const selects = ysDiv.querySelectorAll('select');
+                    selects.forEach(function(sel) { sel.selectedIndex = 0; });
+                }
+            }
+        });
+    });
+    
+    // Edit course functionality
+    document.querySelectorAll('.edit-course-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            const courseId = this.dataset.courseId;
+            const courseRow = document.querySelector(`tr[data-course-id="${courseId}"]`);
+            
+            // Populate form with course data
+            document.querySelector('#addCourseForm input[name="code"]').value = courseRow.dataset.courseCode;
+            document.querySelector('#addCourseForm input[name="title"]').value = courseRow.dataset.courseTitle;
+            document.querySelector('#addCourseForm input[name="credit_units"]').value = courseRow.dataset.courseCredits;
+            document.querySelector('#addCourseForm input[name="max_students"]').value = courseRow.dataset.courseMaxStudents;
+            document.querySelector('#addCourseForm textarea[name="description"]').value = courseRow.dataset.courseDescription;
+            document.querySelector('#addCourseForm select[name="department"]').value = courseRow.dataset.courseDepartment;
+            document.querySelector('#addCourseForm input[name="is_active"]').checked = courseRow.dataset.courseActive === 'true';
+            
+            // Update modal title and button
+            document.querySelector('.course-modal-header h5').innerHTML = '<i class="bi bi-pencil me-2"></i>Edit Course';
+            document.querySelector('#submitCourseBtn').innerHTML = '<i class="bi bi-save me-1"></i>Update Course';
+            
+            // Change form action to edit
+            document.getElementById('addCourseForm').action = `/academics/courses/${courseId}/edit/`;
+            
+            // Open modal
+            openModal();
+        });
+    });
+    
+    // Reset form when opening for new course
+    document.getElementById('openAddCourseBtn').addEventListener('click', function() {
+        document.getElementById('addCourseForm').reset();
+        document.querySelector('.course-modal-header h5').innerHTML = '<i class="bi bi-plus-circle me-2"></i>Create New Course';
+        document.querySelector('#submitCourseBtn').innerHTML = '<i class="bi bi-plus-circle me-1"></i>Create Course';
+        document.getElementById('addCourseForm').action = '{% url "academics:course_create" %}';
+    });
+    
+    // Reset form when closing modal
+    function resetModalForm() {
+        document.getElementById('addCourseForm').reset();
+        document.querySelector('.course-modal-header h5').innerHTML = '<i class="bi bi-plus-circle me-2"></i>Create New Course';
+        document.querySelector('#submitCourseBtn').innerHTML = '<i class="bi bi-plus-circle me-1"></i>Create Course';
+        document.getElementById('addCourseForm').action = '{% url "academics:course_create" %}';
+    }
+    
+    // Update close handlers to reset form
+    document.getElementById('closeModalBtn').addEventListener('click', resetModalForm);
+    document.getElementById('cancelModalBtn').addEventListener('click', resetModalForm);
+    
+    // Submit form
+    if (submitBtn && form) {
+        submitBtn.addEventListener('click', function() {
+            const btn = submitBtn;
+            const originalText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>' + (btn.innerHTML.includes('Create') ? 'Creating...' : 'Updating...');
+            
+            const formData = new FormData(form);
+            fetch(form.action, {
+                method: 'POST',
+                body: formData,
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
+                    let errorMsg = 'Error ' + (form.action.includes('edit') ? 'updating' : 'creating') + ' course:\n';
+                    try {
+                        const errors = JSON.parse(data.errors);
+                        for (const field in errors) {
+                            errorMsg += `${field}: ${errors[field].join(', ')}\n`;
+                        }
+                    } catch {
+                        errorMsg += data.errors || 'Unknown error';
+                    }
+                    alert(errorMsg);
+                }
+            })
+            .catch(err => {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+                alert('Error ' + (form.action.includes('edit') ? 'updating' : 'creating') + ' course. Please try again.');
+            });
+        });
+    }
+})();
+</script>
+{% endif %}
+
+</div>
+{% endblock %}

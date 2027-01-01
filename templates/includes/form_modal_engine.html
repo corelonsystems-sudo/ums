@@ -1,0 +1,242 @@
+{# Universal form-popup modal — turns any create/edit form page into an Add-Student-style popup #}
+<div id="formModal" class="ufm-overlay">
+    <div class="ufm-content">
+        <div class="ufm-header">
+            <div class="ufm-title-copy"><h5 id="ufmTitle" class="mb-0"></h5></div>
+            <button type="button" class="btn-close ufm-close" onclick="closeFormModal()"></button>
+        </div>
+        <div class="ufm-body" id="ufmBody"></div>
+        <div class="ufm-footer" id="ufmFooter">
+            <button type="button" class="btn btn-outline-secondary" onclick="closeFormModal()">Cancel</button>
+            <button type="button" class="btn btn-primary" id="ufmSubmit" onclick="submitFormModal()"><i class="bi bi-check2 me-1"></i>Save</button>
+        </div>
+    </div>
+</div>
+<style>
+  .ufm-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none;
+    justify-content: center; align-items: center; z-index: 10000; padding: 1rem;
+  }
+  .ufm-overlay.show { display: flex; }
+  .ufm-content {
+    background: #fff; border-radius: 12px; width: 95%; max-width: 860px;
+    max-height: 92vh; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+  .ufm-header { padding: 10px 14px; border-bottom: 1px solid #edf1f5; display: flex; align-items: center; justify-content: space-between; }
+  .ufm-header h5 { color: #1e3a5f !important; font-size: .76rem; font-weight: 700; letter-spacing: .01em; }
+  .ufm-body { padding: 14px; overflow-y: auto; }
+  .ufm-footer { padding: 8px 14px; border-top: 1px solid #edf1f5; display: flex; gap: 6px; justify-content: flex-end; }
+  .ufm-footer .btn { padding: 4px 10px; font-size: .62rem; font-weight: 650; }
+  .ufm-close { filter: none; opacity: .55; }
+  .ufm-body .page-header, .ufm-body .breadcrumb, .ufm-body nav[aria-label="breadcrumb"] { display: none !important; }
+  .ufm-body .ufm-form-shell .row { --bs-gutter-x: .7rem; --bs-gutter-y: .7rem; }
+  .ufm-errors .ufm-error { padding: 6px 10px; margin-bottom: 4px; border-radius: 5px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; font-size: .62rem; }
+</style>
+<script>
+(function() {
+    var currentUrl = null;
+
+    function modal() { return document.getElementById('formModal'); }
+    function body() { return document.getElementById('ufmBody'); }
+
+    window.openFormModal = function(url, title) {
+        currentUrl = url;
+        var titleEl = document.getElementById('ufmTitle');
+        titleEl.textContent = title || 'Form';
+        titleEl.dataset.locked = title ? '1' : '';
+        document.getElementById('ufmFooter').style.display = 'flex';
+        document.getElementById('ufmSubmit').disabled = false;
+        body().innerHTML = '<div class="text-center py-4"><div class="spinner-border text-primary" role="status"></div></div>';
+        modal().classList.add('show');
+        document.body.style.overflow = 'hidden';
+        loadFormInto(url);
+    };
+
+    window.closeFormModal = function() {
+        modal().classList.remove('show');
+        document.body.style.overflow = '';
+    };
+
+    function contentRoot(doc) {
+        return doc.querySelector('.main-content-area') || doc.querySelector('main') || doc.body;
+    }
+
+    function pickPrimaryForm(root) {
+        var forms = Array.prototype.slice.call(root.querySelectorAll('form'));
+        if (!forms.length) return null;
+        var best = null, bestScore = -1;
+        forms.forEach(function(f) {
+            if (f.closest('.quick-actions') || f.closest('.filter-panel')) return;
+            var method = (f.getAttribute('method') || 'get').toLowerCase();
+            var score = f.querySelectorAll('input,select,textarea').length;
+            if (method === 'post') score += 1000;
+            if (score > bestScore) { bestScore = score; best = f; }
+        });
+        return best;
+    }
+
+    function collectScripts(root) {
+        return Array.prototype.slice.call(root.querySelectorAll('script'));
+    }
+
+    function runScripts(container) {
+        Array.prototype.slice.call(container.querySelectorAll('script')).forEach(function(old) {
+            var sc = document.createElement('script');
+            if (old.src) sc.src = old.src;
+            else sc.textContent = old.textContent;
+            old.parentNode.replaceChild(sc, old);
+        });
+    }
+
+    function extractAndRender(doc, url) {
+        var root = contentRoot(doc);
+        var form = pickPrimaryForm(root);
+        if (!form) {
+            body().innerHTML = '<div class="alert alert-danger small">Could not load the form. <a href="' + url + '">Open the full page instead</a>.</div>';
+            document.getElementById('ufmFooter').style.display = 'none';
+            return;
+        }
+        var titleEl = document.getElementById('ufmTitle');
+        if (!titleEl.dataset.locked) {
+            var h1 = root.querySelector('h1');
+            if (h1) {
+                var txt = h1.textContent.trim();
+                if (txt) titleEl.textContent = txt;
+            }
+        }
+        var shell = document.createElement('div');
+        shell.className = 'ufm-form-shell';
+        var formClone = form.cloneNode(true);
+        shell.appendChild(formClone);
+        collectScripts(root).forEach(function(sc) {
+            if (formClone.contains(sc)) return;
+            var clone = document.createElement('script');
+            if (sc.src) clone.src = sc.src; else clone.textContent = sc.textContent;
+            shell.appendChild(clone);
+        });
+        body().innerHTML = '';
+        body().appendChild(shell);
+        runScripts(shell);
+        document.dispatchEvent(new Event('DOMContentLoaded'));
+        hookForm(formClone, url);
+    }
+
+    function loadFormInto(url) {
+        fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+            .then(function(r) { return r.text(); })
+            .then(function(text) {
+                var doc = new DOMParser().parseFromString(text, 'text/html');
+                extractAndRender(doc, url);
+            })
+            .catch(function() {
+                body().innerHTML = '<div class="alert alert-danger small">Could not load the form. <a href="' + url + '">Open the full page instead</a>.</div>';
+            });
+    }
+
+    function renderJsonErrors(errors) {
+        var box = document.createElement('div');
+        box.className = 'ufm-errors';
+        var html = '';
+        Object.keys(errors || {}).forEach(function(key) {
+            var label = key === '__all__' ? 'Error' : key.replace(/_/g, ' ');
+            (errors[key] || []).forEach(function(msg) {
+                html += '<div class="ufm-error"><strong>' + label + ':</strong> ' + msg + '</div>';
+            });
+        });
+        box.innerHTML = html || '<div class="ufm-error">Could not save — please check the form.</div>';
+        body().insertBefore(box, body().firstChild);
+        body().scrollTop = 0;
+    }
+
+    function hookForm(form, url) {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            submitModalForm(form, url);
+        });
+        window._ufmCurrentForm = form;
+    }
+
+    window.submitFormModal = function() {
+        var form = window._ufmCurrentForm;
+        if (!form) return;
+        if (typeof form.requestSubmit === 'function') {
+            form.requestSubmit();
+        } else {
+            submitModalForm(form, currentUrl);
+        }
+    };
+
+    function submitModalForm(form, url) {
+        var btn = document.getElementById('ufmSubmit');
+        var method = (form.getAttribute('method') || 'post').toLowerCase();
+        var target = form.getAttribute('action') || url;
+        if (!target) target = url;
+        if (method === 'get') {
+            var params = new URLSearchParams(new FormData(form)).toString();
+            loadFormInto(target + (target.indexOf('?') === -1 ? '?' : '&') + params);
+            return;
+        }
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving...';
+        fetch(target, {
+            method: 'POST',
+            body: new FormData(form),
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin',
+            redirect: 'follow'
+        })
+        .then(function(resp) {
+            var ct = resp.headers.get('content-type') || '';
+            if (ct.indexOf('application/json') !== -1) {
+                return resp.json().then(function(data) { return { json: data, resp: resp }; });
+            }
+            return resp.text().then(function(text) { return { html: text, resp: resp }; });
+        })
+        .then(function(result) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-check2 me-1"></i>Save';
+            if (result.json) {
+                if (result.json.errors) { renderJsonErrors(result.json.errors); return; }
+                closeFormModal(); window.location.reload(); return;
+            }
+            if (result.resp.redirected) {
+                closeFormModal();
+                window.location.reload();
+                return;
+            }
+            var doc = new DOMParser().parseFromString(result.html, 'text/html');
+            extractAndRender(doc, url);
+        })
+        .catch(function() {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-check2 me-1"></i>Save';
+            renderJsonErrors({ '__all__': ['Network error — please try again.'] });
+        });
+    }
+
+    modal().addEventListener('click', function(e) {
+        if (e.target === this) closeFormModal();
+    });
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && modal().classList.contains('show')) closeFormModal();
+    });
+
+    // automatic wiring: same-origin links to create/add/edit/compose-style forms open as popups
+    var FORM_PATH_RE = /\/(create|add|compose|new|record-payment|record|edit|update)(\/|$|\?)/;
+    document.addEventListener('click', function(e) {
+        var a = e.target.closest ? e.target.closest('a[href]') : null;
+        if (!a) return;
+        if (a.getAttribute('onclick') || a.hasAttribute('data-no-form-modal') || a.getAttribute('data-bs-toggle') || a.getAttribute('target')) return;
+        var href = a.getAttribute('href') || '';
+        if (!href || href.charAt(0) === '#' || href.indexOf('javascript:') === 0 || href.indexOf('mailto:') === 0) return;
+        var url;
+        try { url = new URL(href, window.location.origin); } catch (err) { return; }
+        if (url.origin !== window.location.origin) return;
+        if (!FORM_PATH_RE.test(url.pathname)) return;
+        if (/\/(delete|remove|logout|login)\b/.test(url.pathname)) return;
+        e.preventDefault();
+        var title = (a.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+        openFormModal(url.pathname + url.search, title || 'Form');
+    });
+})();
+</script>

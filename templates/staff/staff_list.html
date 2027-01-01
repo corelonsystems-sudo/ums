@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Staff{% endblock %}
+
+{% block content %}
+<div class="module-directory-page">
+    <div class="module-heading">
+        <div>
+            <div class="module-breadcrumb"><a href="{% url 'dashboard' %}">Home</a> <i class="bi bi-chevron-right"></i> Staff</div>
+            <h1 class="page-title"><i class="bi bi-person-badge me-1"></i>Staff</h1>
+            <p class="text-muted mb-0">Review staff records, departmental placement, rank, and workload.</p>
+        </div>
+        <div class="module-heading-actions">
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button>
+        </div>
+    </div>
+
+    <div class="module-layout">
+        <main>
+            <section class="module-stat-grid" aria-label="Staff totals">
+                <div class="module-stat stat-blue"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-people-fill"></i></span>Total Staff</div><div class="module-stat-value">{{ summary.total|default:0 }}</div><div class="module-stat-note">In your access scope</div></div>
+                <div class="module-stat stat-green"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-check-circle"></i></span>Active</div><div class="module-stat-value">{{ summary.active|default:0 }}</div><div class="module-stat-note">Current staff records</div></div>
+                <div class="module-stat stat-purple"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-mortarboard"></i></span>Academic</div><div class="module-stat-value">{{ summary.academic|default:0 }}</div><div class="module-stat-note">Teaching staff</div></div>
+                <div class="module-stat stat-orange"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-briefcase"></i></span>Non-Academic</div><div class="module-stat-value">{{ summary.non_academic|default:0 }}</div><div class="module-stat-note">Support staff</div></div>
+                <div class="module-stat stat-pink"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-person-gear"></i></span>Administrative</div><div class="module-stat-value">{{ summary.administrative|default:0 }}</div><div class="module-stat-note">Administrative staff</div></div>
+                <div class="module-stat stat-gray"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi bi-diagram-3"></i></span>Departments</div><div class="module-stat-value">{{ summary.departments|default:0 }}</div><div class="module-stat-note">With staff assigned</div></div>
+            </section>
+
+            <section class="module-panel module-filter-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-funnel me-1"></i>Find Staff</h2><span class="text-muted small">Filter staff records</span></div>
+                <div class="module-panel-body">
+                    <form method="get" class="module-filter-grid">
+                        <div>
+                            <label class="form-label" for="staff-search">Name, ID, or email</label>
+                            <input id="staff-search" type="search" name="search" class="form-control form-control-sm" placeholder="Search staff records" value="{{ search }}">
+                        </div>
+                        <div>
+                            <label class="form-label" for="staff-department">Department</label>
+                            <select id="staff-department" name="department" class="form-select form-select-sm">
+                                <option value="">All departments</option>
+                                {% for dept in departments %}<option value="{{ dept.id }}" {% if department_filter == dept.id|stringformat:"s" %}selected{% endif %}>{{ dept.name }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label" for="staff-type">Staff type</label>
+                            <select id="staff-type" name="staff_type" class="form-select form-select-sm">
+                                <option value="">All types</option>
+                                {% for val, label in staff_types %}<option value="{{ val }}" {% if type_filter == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="module-filter-actions">
+                            <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>Search</button>
+                            <a href="{% url 'staff:staff_list' %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</a>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-list-ul me-1"></i>Staff List</h2><div class="d-flex align-items-center gap-2"><span class="text-muted small">{{ page_obj.paginator.count }} records</span>{% include "includes/per_page_selector.html" %}</div></div>
+                <div class="module-table-wrap">
+                    <table class="table table-hover module-table">
+                        <thead><tr><th>Staff</th><th>Staff ID</th><th>Department</th><th>Rank</th><th>Workload</th><th class="text-end">Actions</th></tr></thead>
+                        <tbody>
+                            {% for s in staff_members %}
+                            <tr>
+                                <td><span class="recent-item-name">{{ s.user.get_full_name|default:s.user.username }}</span><span class="recent-item-date d-block">{{ s.user.email|default:"—" }}</span></td>
+                                <td class="fw-medium">{{ s.staff_id }}</td>
+                                <td>{{ s.department|default:"—" }}</td>
+                                <td><small>{{ s.get_rank_display|default:"—" }}</small></td>
+                                <td>
+                                    <div class="progress" style="width:80px;"><div class="progress-bar" style="width:{{ s.workload_percentage }}%"></div></div>
+                                    <small>{{ s.current_workload }}/{{ s.max_workload }} CU</small>
+                                </td>
+                                <td class="text-end"><a href="{% url 'staff:staff_detail' s.pk %}" class="btn btn-sm btn-outline-primary" title="View staff member"><i class="bi bi-eye"></i></a></td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="6" class="module-empty"><i class="bi bi-person-lines-fill"></i>No staff match these filters.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% include "includes/list_pagination_footer.html" %}
+            </section>
+        </main>
+
+        <aside class="module-aside">
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-lightning-charge me-1"></i>Quick Actions</h2></div>
+                <div class="module-panel-body">
+                    <div class="quick-actions-grid">
+                        <button type="button" class="quick-action" style="background:#fff;border:1px solid #edf1f5;cursor:pointer;" onclick="exportTableToCSV('export.csv')"><i class="bi bi-download"></i>Export List</button>
+                        
+                        {% if user.is_admin %}
+                        <a class="quick-action add-action" href="{% url 'staff:workload_overview' %}"><i class="bi bi-bar-chart"></i>Workload</a>
+                        {% endif %}
+                        <button type="button" onclick="window.print()" class="quick-action" type="button" onclick="window.print()"><i class="bi bi-printer"></i>Print List</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-bar-chart-line me-1"></i>Staff Summary</h2><span class="text-muted small">Current</span></div>
+                <div class="module-panel-body summary-list">
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-people"></i>Total staff</span><span class="summary-value">{{ summary.total|default:0 }}</span></div>
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-check-circle"></i>Active</span><span class="summary-value">{{ summary.active|default:0 }}</span></div>
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-mortarboard"></i>Academic</span><span class="summary-value">{{ summary.academic|default:0 }}</span></div>
+                    <div class="summary-item"><span class="summary-label"><i class="bi bi-diagram-3"></i>Departments</span><span class="summary-value">{{ summary.departments|default:0 }}</span></div>
+                </div>
+            </section>
+
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-clock-history me-1"></i>Recent Staff Records</h2></div>
+                <div class="module-panel-body recent-list">
+                    {% for staff in recent_staff %}
+                    <div class="recent-item">
+                        <span class="recent-item-icon"><i class="bi bi-person-badge"></i></span>
+                        <div class="recent-item-copy"><div class="recent-item-name">{{ staff.user.get_full_name|default:staff.user.username }}</div><div class="recent-item-date">{{ staff.staff_id }} · {{ staff.created_at|date:"M j, Y" }}</div></div>
+                    </div>
+                    {% empty %}
+                    <div class="text-muted small">No staff records yet.</div>
+                    {% endfor %}
+                </div>
+            </section>
+        </aside>
+    </div>
+</div>
+{% endblock %}

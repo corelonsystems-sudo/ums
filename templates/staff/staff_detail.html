@@ -1,0 +1,576 @@
+{% extends "base.html" %}
+{% block title %}{{ staff_member.user.get_full_name }} — Staff Profile{% endblock %}
+
+{% block extra_css %}
+<style>
+  .profile-header {
+    background: #fff;
+    border: 1px solid #e7edf3;
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 0;
+    box-shadow: 0 3px 12px rgba(20,45,70,.035);
+  }
+  .profile-avatar {
+    width: 78px; height: 88px;
+    border-radius: 9px;
+    background: #1e3a5f;
+    color: #fff;
+    font-size: 1.35rem;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    object-fit: cover;
+  }
+  .staff-detail-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(175px, 250px); align-items: start; gap: 12px; }
+  .staff-detail-main { min-width: 0; }
+  .staff-detail-aside { position: sticky; top: 12px; display: grid; gap: 10px; }
+  .staff-side-card { overflow: hidden; border: 1px solid #e7edf3; border-radius: 9px; background: #fff; box-shadow: 0 3px 12px rgba(20,45,70,.035); }
+  .staff-side-title { margin: 0; padding: 10px 12px; border-bottom: 1px solid #edf1f5; color: #2d4055; font-size: .75rem; font-weight: 700; }
+  .staff-side-body { padding: 10px 12px; }
+  .staff-side-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .staff-side-action { display: flex; min-height: 54px; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1px solid #edf1f5; border-radius: 6px; color: #5f7084; font-size: .56rem; font-weight: 600; text-align: center; text-decoration: none; }
+  .staff-side-action:hover { background: #f8fbff; color: #1e3a5f; }
+  .staff-side-action i { color: #1e3a5f; font-size: .9rem; }
+  .staff-side-row { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid #f0f3f6; font-size: .63rem; }
+  .staff-side-row:last-child { border-bottom: 0; }
+  .staff-side-row span { color: #8793a1; }
+  .staff-side-row strong { color: #405269; text-align: right; }
+  .staff-side-document { display: flex; align-items: center; justify-content: space-between; gap: 6px; overflow: hidden; padding: 5px 0; color: #4e6074; font-size: .62rem; text-decoration: none; }
+  .staff-side-document span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .staff-side-document i { color: #1e3a5f; }
+  .content-wrapper { padding-top: .45rem; }
+  .staff-page-heading { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin: 0 0 8px; }
+  .staff-page-heading h1 { margin: 0; color: #253b52; font-size: 1.1rem; font-weight: 750; }
+  .staff-profile-breadcrumb { margin: 0 0 3px; color: #8793a1; font-size: .62rem; }
+  .staff-profile-breadcrumb a { color: inherit; text-decoration: none; }
+  .profile-header-main { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px; }
+  .profile-identity-block { min-width: min(100%, 430px); flex: 1 1 430px; }
+  .profile-metadata-grid { display: grid; grid-template-columns: repeat(5, minmax(72px, 1fr)); gap: 8px 10px; margin-top: 10px; max-width: 670px; }
+  .profile-metadata-item { min-width: 0; }
+  .profile-metadata-label { display: flex; align-items: center; gap: 3px; margin-bottom: 1px; color: #8793a1; font-size: .52rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; white-space: nowrap; }
+  .profile-metadata-label i { color: #1e3a5f; font-size: .58rem; }
+  .profile-metadata-value { overflow: hidden; color: #405269; font-size: .66rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  .profile-header-side { display: flex; flex: 0 1 auto; flex-direction: column; align-items: flex-end; gap: 7px; margin-left: auto; }
+  .profile-header-actions { display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
+  .profile-header-actions .btn { padding: 4px 8px; font-size: .62rem; }
+  .profile-id-card { width: 262px; min-width: 262px; padding: 10px; border: 1px solid #e7edf3; border-radius: 8px; background: #f9fbfd; }
+  .profile-id-card-label { margin-bottom: 5px; color: #8995a3; font-size: .55rem; font-weight: 700; letter-spacing: .08em; }
+  .profile-id-card-content { display: flex; align-items: center; justify-content: space-between; gap: 9px; }
+  .profile-id-qr { width: 66px; height: 66px; padding: 3px; border: 1px solid #e1e7ee; border-radius: 4px; background: #fff; image-rendering: pixelated; }
+  .profile-barcode-box { min-width: 0; flex: 1; text-align: center; }
+  .profile-barcode-visual { height: 43px; margin-bottom: 4px; border: 1px solid #e1e7ee; border-radius: 3px; background-color: #fff; background-image: repeating-linear-gradient(90deg, #17253a 0 2px, transparent 2px 4px, #17253a 4px 8px, transparent 8px 10px, #17253a 10px 11px, transparent 11px 15px, #17253a 15px 18px, transparent 18px 20px); background-position: 6px 4px; background-repeat: repeat-x; background-size: 24px 35px; }
+  .profile-barcode-number { color: #334960; font-family: monospace; font-size: .67rem; font-weight: 700; letter-spacing: .08em; }
+  .profile-id-card-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; width: 262px; }
+  .profile-card-action { display: inline-flex; min-height: 27px; align-items: center; justify-content: center; gap: 3px; padding: 3px 4px; border: 1px solid #dbe4ec; border-radius: 5px; background: #fff; color: #4d6177; font-size: .56rem; font-weight: 650; text-decoration: none; white-space: nowrap; }
+  .profile-card-action:not(.disabled):hover { border-color: #1e3a5f; color: #1e3a5f; }
+  .profile-card-action.disabled { cursor: not-allowed; opacity: .48; }
+  .profile-status-strip { display: flex; flex-wrap: wrap; gap: 6px 13px; margin-top: 6px; max-width: 650px; }
+  .profile-status-item { display: inline-flex; max-width: 220px; align-items: center; gap: 4px; color: #405269; font-size: .66rem; font-weight: 620; line-height: 1.2; white-space: nowrap; }
+  .profile-status-item i { color: #1e3a5f; font-size: .68rem; }
+  .profile-status-item.status-active i { color: #2E7D32; }
+  .profile-status-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .profile-identity { min-width: 0; }
+  .profile-identity h4 { font-size: 1.1rem; }
+  .profile-tabs-shell { margin: 8px 0 0; padding: 0 2px; background: transparent; }
+  .profile-tabs { overflow-x: auto; flex-wrap: nowrap; margin: 0; padding: 0; background: transparent; white-space: nowrap; scrollbar-width: none; }
+  .profile-tabs::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  .profile-tabs .nav-link {
+    color: #1e3a5f; font-size: .66rem; padding: 8px 12px;
+    border: none; border-bottom: 2px solid transparent;
+    border-radius: 0;
+  }
+  .profile-tabs .nav-link.active {
+    color: #1e3a5f; border-bottom-color: transparent;
+    box-shadow: inset 0 -1px 0 rgba(30,58,95,.32);
+    font-weight: 600; background: none;
+  }
+  .profile-tabs .nav-link i { margin-right: 4px; font-size: .64rem; }
+  .profile-tab-content { padding: 10px 0 24px; }
+  .performance-columns { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(205px, .85fr); gap: 12px; align-items: start; }
+  .performance-filter-bar { display: flex; align-items: end; justify-content: space-between; gap: 8px; margin-bottom: 8px; padding: 8px 10px; border: 1px solid #e7edf3; border-radius: 8px; background: #fff; box-shadow: 0 3px 12px rgba(20,45,70,.025); }
+  .performance-filter-form { display: flex; min-width: 0; flex: 1; flex-wrap: wrap; align-items: end; gap: 6px; }
+  .performance-filter-field { min-width: 118px; }
+  .performance-filter-field label { display: block; margin-bottom: 2px; color: #8793a1; font-size: .52rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .performance-filter-field select { width: 100%; height: 28px; padding: 3px 7px; border: 1px solid #dbe4ec; border-radius: 5px; background: #fff; color: #405269; font-size: .62rem; }
+  .performance-filter-actions { display: flex; align-items: center; gap: 5px; }
+  .performance-filter-actions .btn, .performance-print-action { padding: 4px 8px; font-size: .6rem; }
+  .performance-print-action { display: inline-flex; height: 28px; align-items: center; border: 1px solid #1e3a5f; border-radius: 5px; background: #1e3a5f; color: #fff; font-weight: 650; white-space: nowrap; }
+  .profile-empty-state { padding: 24px 12px; color: #8793a1; font-size: .61rem; text-align: center; }
+  .profile-empty-state i { display: block; margin-bottom: 6px; color: #b1bdc9; font-size: 1.15rem; }
+  .performance-panel { min-width: 0; overflow: hidden; border: 1px solid #e7edf3; border-radius: 8px; background: #fff; }
+  .performance-panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #edf1f5; }
+  .performance-panel-heading h5 { margin: 0; color: #2d4055; font-size: .75rem; font-weight: 700; }
+  .performance-panel-body { padding: 10px 12px; }
+  .performance-table { min-width: 465px; margin: 0; table-layout: fixed; }
+  .performance-table th { padding: 7px 6px; background: #f9fbfd; color: #8190a0; font-size: .56rem; text-transform: uppercase; white-space: nowrap; }
+  .performance-table td { overflow: hidden; padding: 7px 6px; border-color: #f0f3f6; color: #4d5e72; font-size: .61rem; text-overflow: ellipsis; white-space: nowrap; }
+  .performance-subject { color: #394d63; font-weight: 650; }
+  .teaching-allocations-panel .performance-panel-heading { padding: 6px 9px; }
+  .teaching-allocations-panel .performance-panel-heading h5 { font-size: .68rem; }
+  .teaching-allocations-panel .performance-panel-heading .text-muted { font-size: .5rem !important; }
+  .teaching-allocations-panel .performance-table { min-width: 420px; }
+  .teaching-allocations-panel .performance-table th { padding: 4px 5px; font-size: .49rem; letter-spacing: .035em; }
+  .teaching-allocations-panel .performance-table td { padding: 4px 5px; font-size: .55rem; line-height: 1.15; }
+  .teaching-allocations-panel .performance-subject { font-size: .57rem; line-height: 1.15; }
+  .teaching-allocations-panel .performance-table td .text-muted { font-size: .49rem; }
+  .allocation-status-text { font-size: .53rem; font-weight: 700; text-transform: uppercase; letter-spacing: .025em; }
+  .allocation-status-text.is-active { color: #2E7D32; }
+  .allocation-status-text.is-past { color: #7b8896; }
+  .allocation-inline-action, .allocation-heading-action { color: #1e3a5f; font-size: .54rem; font-weight: 650; text-decoration: none; white-space: nowrap; }
+  .allocation-inline-action:hover, .allocation-heading-action:hover { text-decoration: underline; }
+  .allocation-heading-action { font-size: .56rem; }
+  .performance-ring { display: grid; width: 112px; height: 112px; flex: 0 0 112px; place-items: center; border-radius: 50%; }
+  .performance-ring-inner { display: flex; width: 84px; height: 84px; flex-direction: column; align-items: center; justify-content: center; gap: 0; border-radius: 50%; background: #fff; line-height: 1; }
+  .performance-ring-inner strong { color: #2d4055; font-size: 1rem; line-height: 1; }
+  .performance-ring-inner span { margin-top: 1px; color: #8b97a4; font-size: .52rem; line-height: 1; }
+  .performance-overview { display: flex; align-items: center; gap: 10px; }
+  .workload-fact-list { display: grid; width: 100%; gap: 6px; }
+  .workload-fact-row { display: flex; justify-content: space-between; gap: 6px; color: #6d7d90; font-size: .58rem; }
+  .workload-fact-row strong { color: #2d4055; font-weight: 700; text-align: right; }
+  .attendance-summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+  .attendance-summary-item { padding: 8px 6px; border: 1px solid #edf1f5; border-radius: 6px; text-align: center; }
+  .attendance-summary-item strong { display: block; color: #2d4055; font-size: .82rem; }
+  .attendance-summary-item span { display: block; color: #8793a1; font-size: .56rem; }
+  .section-card {
+    background: #fff; border: 1px solid #e7edf3;
+    border-radius: 8px; padding: 10px 12px; margin-bottom: 12px;
+    color: #4d5e72; font-size: .61rem;
+  }
+  .section-card h6 { margin: 0; color: #2d4055; font-size: .75rem; font-weight: 700; letter-spacing: normal; text-transform: none; }
+  .section-card > h6 { padding-bottom: 8px; border-bottom: 1px solid #edf1f5; margin-bottom: 10px; }
+  .section-card > .d-flex:first-child { padding-bottom: 8px; border-bottom: 1px solid #edf1f5; margin-bottom: 10px !important; }
+  .section-card .row.g-3 { --bs-gutter-x: .65rem; --bs-gutter-y: .65rem; }
+  .section-card .table { margin-bottom: 0; color: #4d5e72; }
+  .section-card .table th { padding: 7px 6px !important; background: #f9fbfd; color: #8190a0; font-size: .56rem !important; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+  .section-card .table td { padding: 7px 6px !important; border-color: #f0f3f6; color: #4d5e72; font-size: .61rem !important; vertical-align: middle; }
+  .section-card .table tbody tr:last-child td { border-bottom: 0; }
+  .section-card .badge { padding: .32em .48em; font-size: .53rem; font-weight: 600; }
+  .section-card code { color: #4d5e72; font-size: .58rem; }
+  .section-card .btn-sm { padding: 4px 8px; font-size: .6rem; }
+  .section-card .border-top { margin-top: 10px !important; padding-top: 10px !important; }
+  .info-label { color: #8190a0; font-size: .56rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .info-value { color: #4d5e72; font-size: .68rem; font-weight: 600; }
+  .staff-document-card { padding: 8px !important; border-color: #edf1f5 !important; }
+  .staff-document-icon { color: #1e3a5f; font-size: 1.1rem; line-height: 1; }
+  .staff-document-title { color: #4e6074; font-size: .65rem; }
+  .staff-document-type { color: #8793a1; font-size: .56rem; }
+  .staff-document-download { font-size: .58rem !important; }
+  .allocation-groups { display: grid; }
+  .allocation-group { overflow: visible; border: 0; border-bottom: 1px solid #e8eef4; border-radius: 0; background: transparent; }
+  .allocation-group-row { display: flex; align-items: stretch; flex-wrap: wrap; }
+  .allocation-group-row .allocation-group-toggle { width: auto; flex: 1 1 180px; }
+  .allocation-row-actions { display: flex; align-items: center; justify-content: flex-end; flex: 0 1 auto; flex-wrap: wrap; gap: 4px; padding: 6px 0 6px 8px; border-left: 0; background: transparent; }
+  .allocation-row-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin-right: 3px; }
+  .allocation-group-toggle { display: flex; width: 100%; align-items: center; flex-wrap: wrap; gap: 6px 8px; padding: 8px 10px 8px 0; border: 0; background: transparent; text-align: left; }
+  .allocation-group-toggle:focus { box-shadow: none; outline: none; }
+  .allocation-group-copy { min-width: 150px; flex: 1 1 auto; }
+  .allocation-group-title { color: #394d63; font-size: .65rem; font-weight: 700; line-height: 1.25; }
+  .allocation-group-meta { color: #96a1ae; font-size: .54rem; line-height: 1.25; }
+  .allocation-group-count, .allocation-group-credits { color: #6d7d90; font-size: .56rem; font-weight: 650; white-space: nowrap; }
+  .allocation-group-status { flex-shrink: 0; }
+  .allocation-group-chevron { color: #8793a1; font-size: .65rem; transition: transform .18s ease; }
+  .allocation-chevron-toggle { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; background: transparent; }
+  .allocation-chevron-toggle:hover { background: #eef3f8; }
+  .allocation-chevron-toggle[aria-expanded="true"] .allocation-group-chevron { transform: rotate(180deg); }
+  .allocation-group-courses { padding: 2px 0 10px; border-top: 0; background: transparent; }
+  .allocation-course-table { margin: 0; background: transparent; }
+  .allocation-group-active { border-bottom-color: #dce6ef; box-shadow: none; }
+  .allocation-group-progress { color: #8190a0; font-size: .54rem; white-space: nowrap; }
+  .allocation-group-action { display: inline-flex; align-items: center; gap: 3px; padding: 3px 6px; border: 1px solid #dbe4ec; border-radius: 5px; background: #fff; color: #4d6177; font-size: .55rem; font-weight: 650; text-decoration: none; white-space: nowrap; }
+  .allocation-group-action:hover { border-color: #1e3a5f; color: #1e3a5f; }
+  .staff-stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .staff-stat-card { padding: 9px 10px; border: 1px solid #e7edf3; border-radius: 8px; background: #fff; }
+  .staff-stat-value { color: #2d4055; font-size: .86rem; font-weight: 750; line-height: 1.1; }
+  .staff-stat-label { margin-top: 2px; color: #8793a1; font-size: .54rem; font-weight: 700; text-transform: uppercase; letter-spacing: .045em; }
+  @media (max-width: 991.98px) {
+    .profile-metadata-grid { grid-template-columns: repeat(4, minmax(72px, 1fr)); }
+    .performance-columns { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 767.98px) {
+    .staff-detail-layout { grid-template-columns: 1fr; }
+    .staff-detail-aside { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .profile-header-side { width: 100%; align-items: flex-start; margin-left: 0; }
+    .profile-metadata-grid { grid-template-columns: repeat(3, minmax(72px, 1fr)); }
+    .staff-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 575.98px) {
+    .staff-detail-aside { grid-template-columns: 1fr; }
+    .staff-page-heading { align-items: flex-start; flex-direction: column; }
+    .profile-header { padding: 12px 12px 0; }
+    .profile-id-card, .profile-id-card-actions { width: 100%; min-width: 0; }
+    .profile-metadata-grid { grid-template-columns: repeat(2, minmax(72px, 1fr)); }
+    .attendance-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media print {
+    .staff-detail-aside, .profile-tabs, .profile-header-actions, .profile-id-card-actions, .performance-filter-bar, .navbar, .sidebar { display: none !important; }
+    .staff-detail-layout, .performance-columns { display: block !important; }
+    .profile-header, .section-card, .performance-panel { box-shadow: none !important; break-inside: avoid; }
+    .content-wrapper { padding: 0 !important; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="staff-page-heading">
+  <div>
+    <div class="staff-profile-breadcrumb"><a href="{% url 'accounts:dashboard' %}">Dashboard</a> <span class="mx-1">&gt;</span> <a href="{% url 'staff:staff_list' %}">Staff</a> <span class="mx-1">&gt;</span> <span>Staff Profile</span></div>
+    <h1>Staff Profile</h1>
+  </div>
+</div>
+<div class="staff-detail-layout">
+<main class="staff-detail-main">
+<div class="profile-header">
+  <div class="profile-header-main">
+    <div class="profile-identity-block">
+      <div class="d-flex gap-3 align-items-center profile-identity">
+        {% if staff_member.user.profile_picture %}
+        <img class="profile-avatar" src="{{ staff_member.user.profile_picture.url }}" alt="{{ staff_member.user.get_full_name }}">
+        {% else %}
+        <div class="profile-avatar" aria-hidden="true">
+          {{ staff_member.user.first_name.0|default:"S" }}{{ staff_member.user.last_name.0|default:"T" }}
+        </div>
+        {% endif %}
+        <div>
+          <h4 class="mb-1 fw-bold text-uppercase">{{ staff_member.user.get_full_name|default:"Unnamed Staff Member" }}</h4>
+          <div class="profile-status-strip" aria-label="Staff status and contact summary">
+            <span class="profile-status-item {% if staff_member.is_active %}status-active{% endif %}"><i class="bi {% if staff_member.is_active %}bi-person-check{% else %}bi-person-x{% endif %}"></i><span>{% if staff_member.is_active %}Active{% else %}Inactive{% endif %}</span></span>
+            <span class="profile-status-item"><i class="bi bi-briefcase"></i><span>Workload: {{ staff_member.workload_percentage }}%</span></span>
+            <span class="profile-status-item" title="{{ staff_member.user.email|default:'Not provided' }}"><i class="bi bi-envelope"></i><span>{{ staff_member.user.email|default:"—" }}</span></span>
+            <span class="profile-status-item" title="{{ staff_member.user.phone_number|default:'Not provided' }}"><i class="bi bi-telephone"></i><span>{{ staff_member.user.phone_number|default:"—" }}</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="profile-metadata-grid" aria-label="Staff metadata">
+        <div class="profile-metadata-item"><div class="profile-metadata-label"><i class="bi bi-hash"></i>Staff ID</div><div class="profile-metadata-value">{{ staff_member.staff_id|default:"—" }}</div></div>
+        <div class="profile-metadata-item"><div class="profile-metadata-label"><i class="bi bi-building"></i>Department</div><div class="profile-metadata-value">{{ staff_member.department.code|default:"—" }}</div></div>
+        <div class="profile-metadata-item"><div class="profile-metadata-label"><i class="bi bi-person-workspace"></i>Staff Type</div><div class="profile-metadata-value">{{ staff_member.get_staff_type_display|default:"—" }}</div></div>
+        <div class="profile-metadata-item"><div class="profile-metadata-label"><i class="bi bi-award"></i>Rank</div><div class="profile-metadata-value">{{ staff_member.get_rank_display|default:"—" }}</div></div>
+        <div class="profile-metadata-item"><div class="profile-metadata-label"><i class="bi bi-file-earmark-text"></i>Contract</div><div class="profile-metadata-value">{{ staff_member.get_contract_type_display|default:"—" }}</div></div>
+        <div class="profile-metadata-item"><div class="profile-metadata-label"><i class="bi bi-calendar2-plus"></i>Employed</div><div class="profile-metadata-value">{% if staff_member.date_employed %}{{ staff_member.date_employed|date:"M d, Y" }}{% else %}—{% endif %}</div></div>
+        <div class="profile-metadata-item"><div class="profile-metadata-label"><i class="bi bi-hourglass-split"></i>Workload</div><div class="profile-metadata-value">{{ staff_member.current_workload }}/{{ staff_member.max_workload }} CU</div></div>
+        <div class="profile-metadata-item"><div class="profile-metadata-label"><i class="bi bi-diagram-3"></i>Courses</div><div class="profile-metadata-value">{{ active_course_count }} active</div></div>
+        <div class="profile-metadata-item"><div class="profile-metadata-label"><i class="bi bi-geo-alt"></i>Office</div><div class="profile-metadata-value">{{ staff_member.office_location|default:"—" }}</div></div>
+        <div class="profile-metadata-item"><div class="profile-metadata-label"><i class="bi bi-mortarboard"></i>Qualification</div><div class="profile-metadata-value">{{ staff_member.qualification|default:"—" }}</div></div>
+      </div>
+    </div>
+
+    <div class="profile-header-side">
+      <div class="profile-header-actions">
+        <a href="{% url 'staff:staff_list' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Back to Staff</a>
+        {% if request.user.is_staff %}
+        <a href="{% url 'admin:staff_staffprofile_change' staff_member.pk %}" class="btn btn-primary"><i class="bi bi-pencil-square me-1"></i>Edit Staff</a>
+        {% endif %}
+        <div class="dropdown">
+          <button class="btn btn-outline-secondary" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More staff actions"><i class="bi bi-three-dots-vertical"></i></button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="?tab=performance"><i class="bi bi-bar-chart-line me-2"></i>Performance</a></li>
+            <li><a class="dropdown-item" href="?tab=payroll"><i class="bi bi-cash-stack me-2"></i>Payroll</a></li>
+            <li><a class="dropdown-item" href="?tab=leave"><i class="bi bi-calendar2-week me-2"></i>Leave</a></li>
+            <li><button class="dropdown-item" type="button" onclick="window.print()"><i class="bi bi-printer me-2"></i>Print Profile</button></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="profile-id-card" aria-label="Staff identification card">
+        <div class="profile-id-card-label">STAFF IDENTIFICATION</div>
+        <div class="profile-id-card-content">
+          <img class="profile-id-qr" src="data:image/png;base64,{{ staff_qr_code }}" alt="QR code for staff {{ staff_member.staff_id }}">
+          <div class="profile-barcode-box">
+            <div class="profile-barcode-visual" role="img" aria-label="Barcode for staff {{ staff_member.staff_id }}"></div>
+            <div class="profile-barcode-number">{{ staff_member.staff_id|default:"—" }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="profile-id-card-actions">
+        <a class="profile-card-action" href="{% url 'staff:staff_id_card' staff_member.pk %}" target="_blank" rel="noopener"><i class="bi bi-printer"></i>Print ID Card</a>
+        {% if whatsapp_link %}<a class="profile-card-action" href="{{ whatsapp_link }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i>WhatsApp</a>{% else %}<span class="profile-card-action disabled" aria-disabled="true"><i class="bi bi-whatsapp"></i>WhatsApp</span>{% endif %}
+        {% if staff_member.user.email %}<a class="profile-card-action" href="mailto:{{ staff_member.user.email }}"><i class="bi bi-envelope"></i>Email</a>{% else %}<span class="profile-card-action disabled" aria-disabled="true"><i class="bi bi-envelope"></i>Email</span>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="profile-tabs-shell">
+  <ul class="nav profile-tabs" id="profileTabs">
+    <li class="nav-item"><a class="nav-link {% if active_tab == 'overview' %}active{% endif %}" href="?tab=overview"><i class="bi bi-grid"></i>Overview</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_tab == 'personal' %}active{% endif %}" href="?tab=personal"><i class="bi bi-person-vcard"></i>Personal Details</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_tab == 'courses' %}active{% endif %}" href="?tab=courses"><i class="bi bi-journal-check"></i>Course Allocations</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_tab == 'performance' %}active{% endif %}" href="?tab=performance"><i class="bi bi-bar-chart-line"></i>Performance</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_tab == 'payroll' %}active{% endif %}" href="?tab=payroll"><i class="bi bi-cash-stack"></i>Payroll</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_tab == 'leave' %}active{% endif %}" href="?tab=leave"><i class="bi bi-calendar2-week"></i>Leave</a></li>
+    <li class="nav-item"><a class="nav-link {% if active_tab == 'documents' %}active{% endif %}" href="?tab=documents"><i class="bi bi-folder"></i>Documents</a></li>
+  </ul>
+</div>
+
+<div class="profile-tab-content">
+{% if active_tab == 'overview' %}
+<div class="performance-filter-bar" aria-label="Teaching allocation filters and actions">
+  <form method="get" class="performance-filter-form">
+    <input type="hidden" name="tab" value="overview">
+    <div class="performance-filter-field">
+      <label for="allocation-semester-filter">Semester</label>
+      <select id="allocation-semester-filter" name="semester">
+        <option value="">All semesters</option>
+        {% for option in semester_options %}<option value="{{ option.id }}" {% if option.id|stringformat:"s" == allocation_semester_filter %}selected{% endif %}>{{ option.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="performance-filter-field">
+      <label for="allocation-status-filter">Status</label>
+      <select id="allocation-status-filter" name="allocation_status">
+        <option value="all" {% if allocation_status_filter == 'all' %}selected{% endif %}>All allocations</option>
+        <option value="active" {% if allocation_status_filter == 'active' %}selected{% endif %}>Active</option>
+        <option value="past" {% if allocation_status_filter == 'past' %}selected{% endif %}>Past</option>
+      </select>
+    </div>
+    <div class="performance-filter-actions"><button type="submit" class="btn btn-primary"><i class="bi bi-funnel me-1"></i>Filter</button><a href="?tab=overview" class="btn btn-outline-secondary">Reset</a></div>
+  </form>
+  <button type="button" class="performance-print-action" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print Report</button>
+</div>
+<div class="performance-columns mb-3">
+  <section class="performance-panel teaching-allocations-panel">
+    <div class="performance-panel-heading">
+      <div><h5><i class="bi bi-journal-check me-1"></i>Teaching Allocations</h5><span class="text-muted" style="font-size:.57rem;">{{ filtered_allocations_count }} matching allocation{{ filtered_allocations_count|pluralize }}</span></div>
+      <a href="?tab=courses" class="allocation-heading-action"><i class="bi bi-journal-text me-1"></i>All Courses</a>
+    </div>
+    <div class="table-responsive">
+      <table class="table performance-table">
+        <thead><tr><th style="width:36%;">Course</th><th>Semester</th><th>Credits</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for allocation in overview_allocations %}
+          <tr>
+            <td><span class="performance-subject d-block">{{ allocation.course.title }}</span><span class="text-muted">{{ allocation.course.code }}</span></td>
+            <td>{{ allocation.semester.name }}</td>
+            <td>{{ allocation.course.credit_units }} CU</td>
+            <td>{% if allocation.is_active %}<span class="allocation-status-text is-active">Active</span>{% else %}<span class="allocation-status-text is-past">Past</span>{% endif %}</td>
+            <td><a href="{% url 'academics:enter_results' allocation.pk %}" class="allocation-inline-action"><i class="bi bi-file-earmark-text me-1"></i>Grades</a></td>
+          </tr>
+          {% empty %}<tr><td colspan="5" class="text-center text-muted py-4">No teaching allocations match the selected filters.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <div class="d-grid gap-2">
+    <section class="performance-panel">
+      <div class="performance-panel-heading"><h5><i class="bi bi-pie-chart me-1"></i>Workload Overview</h5><span class="text-muted" style="font-size:.57rem;">Current semester</span></div>
+      <div class="performance-panel-body">
+        <div class="performance-overview">
+          <div class="performance-ring" style="background:conic-gradient(#1e3a5f {{ staff_member.workload_percentage|floatformat:0 }}%, #e8edf2 0);"><div class="performance-ring-inner"><strong>{{ staff_member.workload_percentage }}%</strong><span>Workload</span></div></div>
+          <div class="workload-fact-list" aria-label="Workload facts">
+            <div class="workload-fact-row"><span>Current load</span><strong>{{ staff_member.current_workload }} CU</strong></div>
+            <div class="workload-fact-row"><span>Maximum load</span><strong>{{ staff_member.max_workload }} CU</strong></div>
+            <div class="workload-fact-row"><span>Active courses</span><strong>{{ active_course_count }}</strong></div>
+            <div class="workload-fact-row"><span>Department</span><strong>{{ staff_member.department.code|default:"—" }}</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="performance-panel">
+      <div class="performance-panel-heading"><h5><i class="bi bi-clipboard2-pulse me-1"></i>Staff Summary</h5></div>
+      <div class="performance-panel-body attendance-summary-grid">
+        <div class="attendance-summary-item"><strong>{{ performance_average|floatformat:1 }}</strong><span>Avg Rating</span></div>
+        <div class="attendance-summary-item"><strong>{{ pending_leave_count }}</strong><span>Pending Leave</span></div>
+        <div class="attendance-summary-item"><strong>{{ payroll_record_count }}</strong><span>Payroll Records</span></div>
+        <div class="attendance-summary-item"><strong>{{ documents|length }}</strong><span>Documents</span></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+{% elif active_tab == 'personal' %}
+<div class="section-card">
+  <h6>Personal Details</h6>
+  <div class="row g-3">
+    <div class="col-sm-6"><div class="info-label">Full Name</div><div class="info-value">{{ staff_member.user.get_full_name|default:"—" }}</div></div>
+    <div class="col-sm-6"><div class="info-label">Staff ID</div><div class="info-value">{{ staff_member.staff_id|default:"—" }}</div></div>
+    <div class="col-sm-6"><div class="info-label">Date of Birth</div><div class="info-value">{% if staff_member.user.date_of_birth %}{{ staff_member.user.date_of_birth|date:"M d, Y" }}{% else %}—{% endif %}</div></div>
+    <div class="col-sm-6"><div class="info-label">Gender</div><div class="info-value">{{ staff_member.user.get_gender_display|default:"—" }}</div></div>
+    <div class="col-sm-6"><div class="info-label">Email</div><div class="info-value">{{ staff_member.user.email|default:"—" }}</div></div>
+    <div class="col-sm-6"><div class="info-label">Phone</div><div class="info-value">{{ staff_member.user.phone_number|default:"—" }}</div></div>
+    <div class="col-sm-12"><div class="info-label">Address</div><div class="info-value">{{ staff_member.user.address|default:"—" }}</div></div>
+  </div>
+  <div class="border-top mt-3 pt-3">
+    <div class="profile-metadata-label mb-2"><i class="bi bi-briefcase"></i>Employment Details</div>
+    <div class="row g-3">
+      <div class="col-sm-6"><div class="info-label">Department</div><div class="info-value">{{ staff_member.department.name|default:"—" }}</div></div>
+      <div class="col-sm-6"><div class="info-label">Staff Type</div><div class="info-value">{{ staff_member.get_staff_type_display|default:"—" }}</div></div>
+      <div class="col-sm-6"><div class="info-label">Rank</div><div class="info-value">{{ staff_member.get_rank_display|default:"—" }}</div></div>
+      <div class="col-sm-6"><div class="info-label">Contract Type</div><div class="info-value">{{ staff_member.get_contract_type_display|default:"—" }}</div></div>
+      <div class="col-sm-6"><div class="info-label">Date Employed</div><div class="info-value">{% if staff_member.date_employed %}{{ staff_member.date_employed|date:"M d, Y" }}{% else %}—{% endif %}</div></div>
+      <div class="col-sm-6"><div class="info-label">Office Location</div><div class="info-value">{{ staff_member.office_location|default:"—" }}</div></div>
+      <div class="col-sm-6"><div class="info-label">Qualification</div><div class="info-value">{{ staff_member.qualification|default:"—" }}</div></div>
+      <div class="col-sm-6"><div class="info-label">Specialization</div><div class="info-value">{{ staff_member.specialization|default:"—" }}</div></div>
+    </div>
+  </div>
+  <div class="border-top mt-3 pt-3">
+    <div class="profile-metadata-label mb-2"><i class="bi bi-journal-text"></i>Professional Profile</div>
+    <div class="row g-3">
+      <div class="col-sm-6"><div class="info-label">Research Interests</div><div class="info-value">{{ staff_member.research_interests|default:"—" }}</div></div>
+      <div class="col-sm-6"><div class="info-label">Publications</div><div class="info-value">{{ staff_member.publications|default:"—" }}</div></div>
+    </div>
+  </div>
+</div>
+
+{% elif active_tab == 'courses' %}
+<div class="section-card">
+  <div class="d-flex justify-content-between align-items-center mb-3"><h6 class="mb-0">Course Allocations</h6><button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print Allocations</button></div>
+  {% if allocation_groups %}
+  <div class="allocation-groups">
+    {% for group in allocation_groups %}
+    <article class="allocation-group {% if group.is_current %}allocation-group-active{% endif %}">
+      <div class="allocation-group-row">
+        <button type="button" class="allocation-group-toggle" data-bs-toggle="collapse" data-bs-target="#{{ group.dom_id }}" aria-expanded="{% if group.expanded %}true{% else %}false{% endif %}" aria-controls="{{ group.dom_id }}">
+          <span class="allocation-group-copy"><span class="allocation-group-title d-block">{{ group.semester.name }}</span><span class="allocation-group-meta d-block">{{ group.semester.code }}{% if group.is_current %} · Current teaching semester{% endif %}</span></span>
+        </button>
+        <div class="allocation-row-actions">
+          <div class="allocation-row-summary">
+            <span class="allocation-group-count">{{ group.course_count }} Course{{ group.course_count|pluralize }}</span>
+            <span class="allocation-group-credits">{{ group.total_credits }} Credit{{ group.total_credits|pluralize }}</span>
+            <span class="allocation-group-progress">{{ group.active_count }} Active · {{ group.past_count }} Past</span>
+            <span class="badge {% if group.is_current %}bg-success{% else %}bg-secondary{% endif %} allocation-group-status">{% if group.is_current %}Current{% else %}Past{% endif %}</span>
+          </div>
+          <button type="button" class="allocation-chevron-toggle" data-bs-toggle="collapse" data-bs-target="#{{ group.dom_id }}" aria-expanded="{% if group.expanded %}true{% else %}false{% endif %}" aria-controls="{{ group.dom_id }}" aria-label="Toggle courses for {{ group.semester.name }}"><i class="bi bi-chevron-down allocation-group-chevron" aria-hidden="true"></i></button>
+        </div>
+      </div>
+      <div id="{{ group.dom_id }}" class="collapse allocation-group-courses {% if group.expanded %}show{% endif %}">
+        <div class="table-responsive">
+          <table class="table allocation-course-table">
+            <thead><tr><th>Code</th><th>Course Title</th><th class="text-center">Credits</th><th>Type</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              {% for allocation in group.allocations %}
+              <tr>
+                <td><span class="badge bg-light text-dark border">{{ allocation.course.code }}</span></td>
+                <td>{{ allocation.course.title }}</td>
+                <td class="text-center">{{ allocation.course.credit_units }}</td>
+                <td>{{ allocation.course.get_course_type_display|default:"—" }}</td>
+                <td>{% if allocation.is_active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-secondary">Past</span>{% endif %}</td>
+                <td><a class="allocation-group-action" href="{% url 'academics:enter_results' allocation.pk %}"><i class="bi bi-file-earmark-text"></i>Grades</a> <a class="allocation-group-action" href="{% url 'academics:take_attendance' allocation.pk %}"><i class="bi bi-calendar-check"></i>Attendance</a></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}<div class="profile-empty-state"><i class="bi bi-journal-bookmark"></i>No course allocations are available for this staff member.</div>{% endif %}
+</div>
+
+{% elif active_tab == 'performance' %}
+<div class="section-card">
+  <h6>Performance Records</h6>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead class="table-light"><tr><th>Semester</th><th class="text-center">Teaching</th><th class="text-center">Research</th><th class="text-center">Community</th><th class="text-center">Attendance</th><th class="text-center">Overall</th><th>Comments</th></tr></thead>
+      <tbody>
+        {% for performance in performances %}
+        <tr><td>{{ performance.semester.name }}</td><td class="text-center">{{ performance.teaching_score|floatformat:1 }}</td><td class="text-center">{{ performance.research_score|floatformat:1 }}</td><td class="text-center">{{ performance.community_score|floatformat:1 }}</td><td class="text-center">{{ performance.attendance_rate|floatformat:1 }}%</td><td class="text-center fw-bold">{{ performance.overall_rating|floatformat:1 }}</td><td>{{ performance.comments|default:"—" }}</td></tr>
+        {% empty %}<tr><td colspan="7"><div class="profile-empty-state"><i class="bi bi-bar-chart-line"></i>No performance records are available for this staff member.</div></td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% elif active_tab == 'payroll' %}
+<div class="staff-stat-grid">
+  <div class="staff-stat-card"><div class="staff-stat-value">{{ total_net_pay|floatformat:2 }}</div><div class="staff-stat-label">Total Net Paid</div></div>
+  <div class="staff-stat-card"><div class="staff-stat-value">{{ payroll_record_count }}</div><div class="staff-stat-label">Payroll Records</div></div>
+  <div class="staff-stat-card"><div class="staff-stat-value">{% if latest_payroll %}{{ latest_payroll.month|date:"M Y" }}{% else %}—{% endif %}</div><div class="staff-stat-label">Latest Payroll</div></div>
+  <div class="staff-stat-card"><div class="staff-stat-value">{% if latest_payroll %}{{ latest_payroll.get_status_display }}{% else %}—{% endif %}</div><div class="staff-stat-label">Latest Status</div></div>
+</div>
+<div class="section-card">
+  <h6>Payroll Records</h6>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead class="table-light"><tr><th>Month</th><th>Basic</th><th>Allowances</th><th>Deductions</th><th>Net Pay</th><th>Status</th><th>Payment Date</th></tr></thead>
+      <tbody>
+        {% for payroll in payrolls %}
+        <tr><td>{{ payroll.month|date:"F Y" }}</td><td>{{ payroll.basic_salary|floatformat:2 }}</td><td>{{ payroll.total_allowances|floatformat:2 }}</td><td>{{ payroll.total_deductions|floatformat:2 }}</td><td class="text-success fw-bold">{{ payroll.net_pay|floatformat:2 }}</td><td><span class="badge {% if payroll.status == 'paid' %}bg-success{% elif payroll.status == 'approved' %}bg-primary{% else %}bg-secondary{% endif %}">{{ payroll.get_status_display }}</span></td><td>{% if payroll.payment_date %}{{ payroll.payment_date|date:"M d, Y" }}{% else %}—{% endif %}</td></tr>
+        {% empty %}<tr><td colspan="7"><div class="profile-empty-state"><i class="bi bi-cash-stack"></i>No payroll records are available for this staff member.</div></td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% elif active_tab == 'leave' %}
+<div class="staff-stat-grid">
+  <div class="staff-stat-card"><div class="staff-stat-value">{{ leave_record_count }}</div><div class="staff-stat-label">Total Requests</div></div>
+  <div class="staff-stat-card"><div class="staff-stat-value">{{ pending_leave_count }}</div><div class="staff-stat-label">Pending</div></div>
+  <div class="staff-stat-card"><div class="staff-stat-value">{{ approved_leave_count }}</div><div class="staff-stat-label">Approved</div></div>
+  <div class="staff-stat-card"><div class="staff-stat-value">{{ approved_leave_days }}</div><div class="staff-stat-label">Approved Days</div></div>
+</div>
+<div class="section-card">
+  <h6>Leave Requests</h6>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead class="table-light"><tr><th>Leave Type</th><th>Start</th><th>End</th><th class="text-center">Days</th><th>Status</th><th>Review Remarks</th><th>Applied</th></tr></thead>
+      <tbody>
+        {% for leave in leave_requests %}
+        <tr><td>{{ leave.leave_type.name }}</td><td>{{ leave.start_date|date:"M d, Y" }}</td><td>{{ leave.end_date|date:"M d, Y" }}</td><td class="text-center">{{ leave.days_requested }}</td><td><span class="badge {% if leave.status == 'approved' %}bg-success{% elif leave.status == 'rejected' %}bg-danger{% elif leave.status == 'pending' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ leave.get_status_display }}</span></td><td>{{ leave.review_remarks|default:"—" }}</td><td>{{ leave.applied_at|date:"M d, Y" }}</td></tr>
+        {% empty %}<tr><td colspan="7"><div class="profile-empty-state"><i class="bi bi-calendar2-week"></i>No leave requests are available for this staff member.</div></td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% elif active_tab == 'documents' %}
+<div class="section-card">
+  <div class="d-flex justify-content-between align-items-center mb-3"><h6 class="mb-0">Documents</h6>{% if request.user.is_staff %}<a href="{% url 'admin:staff_document_add' %}" class="btn btn-sm btn-primary"><i class="bi bi-upload me-1"></i>Upload Document</a>{% endif %}</div>
+  {% if documents %}
+  <div class="row g-3">
+    {% for doc in documents %}
+    <div class="col-sm-6 col-lg-4">
+      <div class="staff-document-card border rounded h-100 d-flex gap-2 align-items-start">
+        <div class="staff-document-icon">{% if doc.document_type == 'certificate' %}<i class="bi bi-award"></i>{% elif doc.document_type == 'id_card' %}<i class="bi bi-person-badge"></i>{% elif doc.document_type == 'contract' %}<i class="bi bi-file-earmark-text"></i>{% else %}<i class="bi bi-file-earmark"></i>{% endif %}</div>
+        <div class="flex-grow-1">
+          <div class="staff-document-title fw-bold">{{ doc.title }}</div>
+          <div class="staff-document-type">{{ doc.get_document_type_display }}</div>
+          <div class="mt-1">{% if doc.is_verified %}<span class="badge bg-success"><i class="bi bi-patch-check me-1"></i>Verified</span>{% else %}<span class="badge bg-warning text-dark">Pending</span>{% endif %}</div>
+          <a href="{{ doc.file.url }}" target="_blank" class="staff-document-download btn btn-link p-0 mt-1"><i class="bi bi-download me-1"></i>Download</a>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}<div class="profile-empty-state"><i class="bi bi-folder2-open"></i>No staff documents uploaded yet.</div>{% endif %}
+</div>
+{% endif %}
+</div>
+</main>
+
+<aside class="staff-detail-aside">
+  <section class="staff-side-card">
+    <h2 class="staff-side-title"><i class="bi bi-lightning-charge me-1"></i>Quick Actions</h2>
+    <div class="staff-side-body staff-side-actions">
+      <a class="staff-side-action" href="?tab=courses"><i class="bi bi-journal-check"></i>Courses</a>
+      <a class="staff-side-action" href="?tab=performance"><i class="bi bi-bar-chart-line"></i>Performance</a>
+      <a class="staff-side-action" href="?tab=payroll"><i class="bi bi-cash-stack"></i>Payroll</a>
+      <a class="staff-side-action" href="?tab=leave"><i class="bi bi-calendar2-week"></i>Leave</a>
+      <a class="staff-side-action" href="?tab=documents"><i class="bi bi-folder"></i>Documents</a>
+      <button type="button" class="staff-side-action" onclick="window.print()"><i class="bi bi-printer"></i>Print Profile</button>
+    </div>
+  </section>
+  <section class="staff-side-card">
+    <h2 class="staff-side-title"><i class="bi bi-person-check me-1"></i>Staff Status</h2>
+    <div class="staff-side-body">
+      <div class="staff-side-row"><span>Status</span><strong>{% if staff_member.is_active %}Active{% else %}Inactive{% endif %}</strong></div>
+      <div class="staff-side-row"><span>Date employed</span><strong>{% if staff_member.date_employed %}{{ staff_member.date_employed|date:"M d, Y" }}{% else %}—{% endif %}</strong></div>
+      <div class="staff-side-row"><span>Department</span><strong>{{ staff_member.department.code|default:"—" }}</strong></div>
+      <div class="staff-side-row"><span>Staff type</span><strong>{{ staff_member.get_staff_type_display|default:"—" }}</strong></div>
+      <div class="staff-side-row"><span>Workload</span><strong>{{ staff_member.current_workload }}/{{ staff_member.max_workload }} CU</strong></div>
+    </div>
+  </section>
+  <section class="staff-side-card">
+    <h2 class="staff-side-title d-flex justify-content-between align-items-center"><span><i class="bi bi-folder2 me-1"></i>Documents</span><a href="?tab=documents" class="small text-decoration-none">View all</a></h2>
+    <div class="staff-side-body">
+      {% for doc in documents|slice:":4" %}<a href="{{ doc.file.url }}" target="_blank" class="staff-side-document"><span><i class="bi bi-file-earmark me-1"></i>{{ doc.title }}</span><i class="bi bi-download" aria-label="Download {{ doc.title }}"></i></a>{% empty %}<span class="text-muted small">No documents uploaded.</span>{% endfor %}
+    </div>
+  </section>
+</aside>
+</div>
+
+{% endblock %}

@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}Academic Years{% endblock %}
+
+{% block content %}
+<div class="module-directory-page">
+        <div class="module-heading">
+        <div>
+            <div class="module-breadcrumb"><a href="{% url 'dashboard' %}">Home</a> <i class="bi bi-chevron-right"></i> Academics <i class="bi bi-chevron-right"></i> Academic Years</div>
+            <h1 class="page-title"><i class="bi bi-calendar2 me-1"></i>Academic Years</h1>
+            <p class="text-muted mb-0">Manage academic sessions and the current year.</p>
+        </div>
+    </div>
+
+    <div class="module-layout">
+        <main>
+            {% if directory_stats %}
+            <section class="module-stat-grid" aria-label="Summary">
+                {% for s in directory_stats %}
+                <div class="module-stat {{ s.color }}"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi {{ s.icon }}"></i></span>{{ s.label }}</div><div class="module-stat-value">{{ s.value }}</div><div class="module-stat-note">{{ s.note }}</div></div>
+                {% endfor %}
+            </section>
+            {% endif %}
+
+
+
+
+<div class="row g-4">
+    {% for session in sessions %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100 {% if session.is_current %}border border-primary border-2{% endif %}">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <h5 class="mb-0 fw-bold text-primary">{{ session.name }}</h5>
+                        <small class="text-muted">Created {{ session.created_at|date:"M d, Y" }}</small>
+                    </div>
+                    {% if session.is_current %}
+                    <span class="badge bg-primary">Current</span>
+                    {% else %}
+                    <span class="badge bg-secondary">Past</span>
+                    {% endif %}
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <div class="p-2 bg-light rounded text-center">
+                            <div class="text-muted" style="font-size:.7rem;text-transform:uppercase;">Year Enrollments</div>
+                            <div class="fw-bold">{{ session.year_enrollments.count }}</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-2 bg-light rounded text-center">
+                            <div class="text-muted" style="font-size:.7rem;text-transform:uppercase;">Invoices</div>
+                            <div class="fw-bold">{{ session.invoices.count }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                {% if not session.is_current %}
+                <form method="post" action="{% url 'academics:session_set_current' session.pk %}" class="mt-2">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-primary w-100">Set as Current</button>
+                </form>
+                {% else %}
+                <div class="text-center">
+                    <span class="badge bg-success px-3 py-2"><i class="bi bi-check-circle me-1"></i>Active Session</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="card text-center py-5">
+            <i class="bi bi-calendar3" style="font-size:3rem;color:#ccc;"></i>
+            <p class="mt-3 text-muted">No academic years created yet.</p>
+            <button class="btn btn-primary btn-sm mx-auto" style="width:200px;" data-bs-toggle="modal" data-bs-target="#addSessionModal">
+                Add First Academic Year
+            </button>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{# ── Add Session Modal ───────────────────────────────────────────── #}
+<div class="modal fade" id="addSessionModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-plus-circle me-2"></i>Add Academic Year</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label">Academic Year Name <span class="text-danger">*</span></label>
+                            <input type="text" name="name" class="form-control"
+                                   placeholder="e.g. 2026/2027" required>
+                            <div class="form-text">Use any naming format, e.g. 2026/2027 or 2026-2027</div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="is_current" id="isCurrent">
+                                <label class="form-check-label" for="isCurrent">
+                                    Set as current academic year
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-circle me-1"></i>Create</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+        </main>
+        <aside class="module-aside">
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-lightning-charge me-1"></i>Quick Actions</h2></div>
+                <div class="module-panel-body">
+                    <div class="quick-actions-grid">
+                        <button type="button" class="quick-action" style="background:#fff;border:1px solid #edf1f5;cursor:pointer;" onclick="window.print()"><i class="bi bi-printer"></i>Print List</button>
+                        
+                        <button type="button" class="quick-action" style="background:#fff;border:1px solid #edf1f5;cursor:pointer;" onclick="exportTableToCSV('export.csv')"><i class="bi bi-download"></i>Export List</button>
+                        
+                        <a class="quick-action" href="{% url 'academics:campus_list' %}"><i class="bi bi-geo-alt"></i>Campuses</a>
+                        <a class="quick-action" href="{% url 'academics:intake_list' %}"><i class="bi bi-calendar3"></i>Intakes</a>
+                        <a class="quick-action" href="{% url 'academics:programme_list' %}"><i class="bi bi-diagram-3"></i>Programmes</a>
+                        <a class="quick-action" href="{% url 'academics:course_list' %}"><i class="bi bi-journal-bookmark"></i>Courses</a>
+                    </div>
+                </div>
+            </section>
+            {% if page_obj %}
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-bar-chart me-1"></i>Summary</h2></div>
+                <div class="module-panel-body">
+                    <div class="d-flex justify-content-between align-items-center py-1 border-bottom"><span class="text-muted">Total Records</span><strong>{{ page_obj.paginator.count }}</strong></div>
+                    <div class="d-flex justify-content-between align-items-center py-1"><span class="text-muted">Page</span><strong>{{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</strong></div>
+                </div>
+            </section>
+            {% endif %}
+                    {% if recent_items %}
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-clock-history me-1"></i>Recently Added</h2></div>
+                <div class="module-panel-body">
+                    {% for item in recent_items %}
+                    <div class="d-flex align-items-center gap-2 py-1 {% if not forloop.last %}border-bottom{% endif %}">
+                        <i class="bi bi-dot text-muted"></i>
+                        <span class="text-truncate" style="font-size:.68rem;">{{ item }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endif %}
+        </aside>
+    </div>
+</div>
+{% endblock %}
+

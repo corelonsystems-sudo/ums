@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Maintenance{% endblock %}
+
+{% block content %}
+<div class="module-directory-page">
+        <div class="module-heading">
+        <div>
+            <div class="module-breadcrumb"><a href="{% url 'dashboard' %}">Home</a> <i class="bi bi-chevron-right"></i> Hostel <i class="bi bi-chevron-right"></i> Maintenance Requests</div>
+            <h1 class="page-title"><i class="bi bi-tools me-1"></i>Maintenance Requests</h1>
+            <p class="text-muted mb-0">Track and resolve hostel maintenance issues.</p>
+        </div>
+    </div>
+
+    <div class="module-layout">
+        <main>
+            {% if directory_stats %}
+            <section class="module-stat-grid" aria-label="Summary">
+                {% for s in directory_stats %}
+                <div class="module-stat {{ s.color }}"><div class="module-stat-top"><span class="module-stat-icon"><i class="bi {{ s.icon }}"></i></span>{{ s.label }}</div><div class="module-stat-value">{{ s.value }}</div><div class="module-stat-note">{{ s.note }}</div></div>
+                {% endfor %}
+            </section>
+            {% endif %}
+
+
+
+
+<div class="card">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 px-3 py-2 border-bottom">
+        <h2 style="margin:0;color:#2d4055;font-size:.76rem;font-weight:700;"><i class="bi bi-list-ul me-1"></i>Maintenance Directory</h2>
+        {% include "includes/per_page_selector.html" %}
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead><tr><th>Room</th><th>Issue</th><th>Priority</th><th>Status</th><th>Reported By</th><th>Date</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+                {% for req in requests %}
+                <tr>
+                    <td>{{ req.room }}</td>
+                    <td>{{ req.issue }}</td>
+                    <td><span class="badge bg-{% if req.priority == 'urgent' %}danger{% elif req.priority == 'high' %}warning{% else %}info{% endif %} badge-role">{{ req.get_priority_display }}</span></td>
+                    <td><span class="badge bg-{% if req.status == 'completed' %}success{% elif req.status == 'in_progress' %}primary{% else %}secondary{% endif %} badge-role">{{ req.get_status_display }}</span></td>
+                    <td>{{ req.reported_by.get_full_name }}</td>
+                    <td>{{ req.created_at|date:"M d" }}</td>
+                    <td class="text-end">
+                        {% if req.status == 'pending' %}
+                        <form method="post" action="{% url 'hostel:maintenance_action' req.pk 'start' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-primary" title="Start work"><i class="bi bi-play-circle"></i></button></form>
+                        {% elif req.status == 'in_progress' %}
+                        <form method="post" action="{% url 'hostel:maintenance_action' req.pk 'complete' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-success" title="Mark completed"><i class="bi bi-check-circle"></i></button></form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="text-center text-muted py-4">No maintenance requests.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include "includes/list_pagination_footer.html" %}
+</div>
+
+        </main>
+        <aside class="module-aside">
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-lightning-charge me-1"></i>Quick Actions</h2></div>
+                <div class="module-panel-body">
+                    <div class="quick-actions-grid">
+                        <button type="button" class="quick-action" style="background:#fff;border:1px solid #edf1f5;cursor:pointer;" onclick="window.print()"><i class="bi bi-printer"></i>Print List</button>
+                        
+                        <button type="button" class="quick-action" style="background:#fff;border:1px solid #edf1f5;cursor:pointer;" onclick="exportTableToCSV('export.csv')"><i class="bi bi-download"></i>Export List</button>
+                        
+                        <a class="quick-action" href="{% url 'hostel:dashboard' %}"><i class="bi bi-building"></i>Hostels</a>
+                        <a class="quick-action" href="{% url 'hostel:room_list' %}"><i class="bi bi-door-open"></i>Rooms</a>
+                        <button type="button" class="quick-action" style="background:none;border:1px solid #edf1f5;cursor:pointer;" onclick="loadModalForm('/quick-create/add_maintenance/', '<i class=&quot;bi bi-tools me-2&quot;></i>Report Issue', 'Report')"><i class="bi bi-plus-circle"></i>Report Issue</button>
+                    </div>
+                </div>
+            </section>
+            {% if page_obj %}
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-bar-chart me-1"></i>Summary</h2></div>
+                <div class="module-panel-body">
+                    <div class="d-flex justify-content-between align-items-center py-1 border-bottom"><span class="text-muted">Total Records</span><strong>{{ page_obj.paginator.count }}</strong></div>
+                    <div class="d-flex justify-content-between align-items-center py-1"><span class="text-muted">Page</span><strong>{{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</strong></div>
+                </div>
+            </section>
+            {% endif %}
+                    {% if recent_items %}
+            <section class="module-panel">
+                <div class="module-panel-heading"><h2><i class="bi bi-clock-history me-1"></i>Recently Added</h2></div>
+                <div class="module-panel-body">
+                    {% for item in recent_items %}
+                    <div class="d-flex align-items-center gap-2 py-1 {% if not forloop.last %}border-bottom{% endif %}">
+                        <i class="bi bi-dot text-muted"></i>
+                        <span class="text-truncate" style="font-size:.68rem;">{{ item }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endif %}
+        </aside>
+    </div>
+</div>
+{% endblock %}
